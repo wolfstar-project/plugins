@@ -16,7 +16,7 @@
     "docs": "node scripts/generate-docs.mjs --options typedoc.json",
     "update": "pnpm update --interactive --recursive",
     "changeset": "changeset add",
-    "publish": "pnpm build && changeset publish",
+    "publish": "node scripts/publish.mjs",
     "publish:snapshot": "node scripts/publish-snapshot.mjs"
   },
   "devDependencies": {

@@ -1,3 +1,3 @@
-import { runPublishWithRetry } from './run-with-retry.mjs';
+import { publishWithStaging } from "./publish-with-staging.mjs";
 
-runPublishWithRetry('changeset', ['publish']);
+publishWithStaging({ build: true });
