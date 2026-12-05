@@ -52,11 +52,12 @@ Without this, `changesets/action` fails when it attempts to open the release PR.
 
 Repository secrets (**Settings → Secrets and variables → Actions**):
 
-| Secret           | Description                                                                                                                                                                                                                                                                   |
-| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WOLFSTAR_TOKEN` | A GitHub PAT with `repo` and `workflow` scopes. Passed to `changesets/action` through its `github-token` input (v2 ignores the `GITHUB_TOKEN` environment variable) to push commits and open PRs; also exposed as `GITHUB_TOKEN` to the `@next` snapshot changelog generator. |
+| Secret            | Description                                                                                                                                                                                                                                                                                                             |
+| :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WOLFSTAR_TOKEN`  | A GitHub PAT with `repo` and `workflow` scopes. Passed to `changesets/action` through its `github-token` input (v2 ignores the `GITHUB_TOKEN` environment variable) to push commits and open PRs; also exposed as `GITHUB_TOKEN` to the `@next` snapshot changelog generator.                                           |
+| `NPM_STAGE_TOKEN` | Optional granular npm access token used only to stage brand-new packages that have no real release on npm yet (and therefore cannot have a Trusted Publisher). Give it the shortest practical expiry, restrict it to the package(s) being bootstrapped, and rotate or remove it once Trusted Publishers are configured. |
 
-npm authentication uses **trusted publishing (OIDC)**, not a token secret — see below.
+npm authentication for existing packages uses **trusted publishing (OIDC)**, not a token secret — see below.
 
 ### 3. npm trusted publishing
 
@@ -77,8 +78,29 @@ npmjs.com** (cannot be done from this repo):
    - Environment: leave empty (the workflow does not use a GitHub Environment)
 2. `repository.url` in the package's `package.json` must exactly match the GitHub repo
    (`wolfstar-project/plugins`) — trusted publishing matches on it.
-3. This must be configured before the package's first trusted-publish run; npm
-   rejects the publish outright (it does not fall back to a token) if it's missing.
+3. New package names must exist on npm before their Trusted Publisher can be configured.
+   `release.yml` registers them: when a release includes a package whose only versions on npm
+   are placeholders (`0.0.0-*`) or that is not on npm at all, `scripts/publish-with-staging.mjs`
+   **stages** its real version (`changeset publish --stage`) instead of publishing it, and
+   publishes every other package through OIDC as usual. npm creates the package with a public
+   `0.0.0-stage` placeholder when it stages a name for the first time.
+   - It needs the repository secret `NPM_STAGE_TOKEN`: a granular access token with the
+     shortest practical expiry, restricted to the package(s) being bootstrapped (or the
+     `@wolfstar` scope only while onboarding new packages), and rotated or removed once their
+     Trusted Publishers are configured. Staging needs no 2FA, and `scripts/publish-with-staging.mjs`
+     strips `NPM_STAGE_TOKEN` and `NODE_AUTH_TOKEN` from `process.env` before `pnpm build` and
+     every child process other than the staging command. Without the secret, new packages are
+     skipped with a workflow warning and the rest of the release goes ahead.
+   - Approve the staged version on npmjs.com (or `npm stage list <name>` then
+     `npm stage approve <stage-id>`, which asks for 2FA). The next release run sees a real version
+     and publishes the package through OIDC from then on, once its Trusted Publisher is
+     configured. A staged version is not tagged in git or announced until then.
+   - The `@next` snapshot job never stages: it skips a new package.
+   - A staged version cannot be published over: approve or `npm stage reject` it before
+     publishing the same version another way.
+   - By hand, you can still register a name with `pnpm stage publish --access public` from a
+     temporary directory holding a minimal package. Local staging and publishing require the
+     approval described in `AGENTS.md`.
 
 Provenance attestations are generated automatically under trusted publishing — no
 `NPM_CONFIG_PROVENANCE` flag needed.
@@ -125,7 +147,7 @@ If the automatic publish step in `release.yml` fails after the release PR is mer
    to a token.
 2. Re-run the failed **Create Release PR or Publish** job from **Actions**, or trigger
    **release** manually via **Run workflow** on `main`.
-3. The job runs `pnpm run publish` (`pnpm build && changeset publish`).
+3. The job runs `pnpm run publish` (`node scripts/publish.mjs`, which strips `NPM_STAGE_TOKEN`, builds, and runs `publishWithStaging()`).
    `changeset publish` is idempotent and skips packages already published at the current version.
 
 Use this only when versions on `main` are already bumped and you need to retry npm publish.

@@ -1,0 +1,414 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { spawnSyncMock } = vi.hoisted(() => ({
+  spawnSyncMock: vi.fn(),
+}));
+
+vi.mock("node:child_process", () => ({
+  spawnSync: spawnSyncMock,
+}));
+
+import {
+  isNewPackage,
+  publishWithStaging,
+  splitPlan,
+  type Release,
+} from "../scripts/publish-with-staging.mjs";
+
+const repoRoot = resolve(import.meta.dirname, "..");
+
+interface SpawnCall {
+  command: string;
+  args: string[];
+  env: NodeJS.ProcessEnv | undefined;
+}
+
+function makePublishRelease(name: string, version = "1.0.0", tag = "latest"): Release {
+  return { kind: "publish", name, version, access: "public", tag };
+}
+
+function mockChildCommands({
+  plan,
+  versionsByPackage,
+  stageStatus = 0,
+  directStatus = 0,
+}: {
+  plan: Release[][];
+  versionsByPackage: Record<string, string[] | "404">;
+  stageStatus?: number;
+  directStatus?: number;
+}) {
+  const calls: SpawnCall[] = [];
+  const packedPlans: Record<string, { version: number; plan: Release[][] }> = {};
+
+  spawnSyncMock.mockImplementation(
+    (command: string, args: string[], options?: { env?: NodeJS.ProcessEnv }) => {
+      calls.push({ command, args, env: options?.env ? { ...options.env } : undefined });
+
+      if (command === "pnpm" && args[0] === "build") {
+        return { status: 0, stdout: "", stderr: "" };
+      }
+
+      if (command === "npm" && args[0] === "view") {
+        const pkgName = args[1];
+        const entry = versionsByPackage[pkgName];
+        if (entry === "404") {
+          return { status: 1, stdout: "", stderr: "npm error code E404\nnpm error 404 Not Found" };
+        }
+        return { status: 0, stdout: JSON.stringify(entry ?? []), stderr: "" };
+      }
+
+      if (command === "changeset" && args[0] === "publish-plan") {
+        const outIndex = args.indexOf("--output");
+        const planPath = resolve(repoRoot, args[outIndex + 1]);
+        writeFileSync(planPath, JSON.stringify({ version: 1, plan }));
+        return { status: 0, stdout: "", stderr: "" };
+      }
+
+      if (command === "changeset" && args[0] === "pack") {
+        const planIndex = args.indexOf("--from-publish-plan");
+        const outIndex = args.indexOf("--out-dir");
+        const planPath = resolve(repoRoot, args[planIndex + 1]);
+        const outDir = args[outIndex + 1];
+        packedPlans[outDir] = JSON.parse(readFileSync(planPath, "utf8"));
+        return { status: 0, stdout: "", stderr: "" };
+      }
+
+      if (command === "changeset" && args[0] === "publish") {
+        if (args.includes("--stage")) {
+          return { status: stageStatus, stdout: "", stderr: "" };
+        }
+        return { status: directStatus, stdout: "", stderr: "" };
+      }
+
+      throw new Error(`Unexpected spawnSync call: ${command} ${args.join(" ")}`);
+    },
+  );
+
+  return { calls, packedPlans };
+}
+
+describe("isNewPackage", () => {
+  it("treats empty or placeholder-only versions as new", () => {
+    expect(isNewPackage([])).toBe(true);
+    expect(isNewPackage(["0.0.0-stage"])).toBe(true);
+    expect(isNewPackage(["0.0.0-stage", "0.0.0-bootstrap"])).toBe(true);
+  });
+
+  it("treats packages with any real release as existing", () => {
+    expect(isNewPackage(["0.0.0-stage", "0.1.2"])).toBe(false);
+    expect(isNewPackage(["1.0.0"])).toBe(false);
+  });
+});
+
+describe("splitPlan", () => {
+  it("separates staged and direct releases while keeping chunk order and tag-only entries", () => {
+    const plan: Release[][] = [
+      [makePublishRelease("@wolfstar/existing-a"), makePublishRelease("@wolfstar/new-a", "0.1.0")],
+      [
+        makePublishRelease("@wolfstar/existing-b"),
+        { kind: "tag-only", name: "@wolfstar/private-example", version: "1.0.0" },
+      ],
+      [makePublishRelease("@wolfstar/new-b", "0.1.0")],
+    ];
+
+    expect(splitPlan(plan, new Set(["@wolfstar/new-a", "@wolfstar/new-b"]), "next")).toEqual({
+      staged: [
+        [makePublishRelease("@wolfstar/new-a", "0.1.0", "next")],
+        [makePublishRelease("@wolfstar/new-b", "0.1.0", "next")],
+      ],
+      direct: [
+        [makePublishRelease("@wolfstar/existing-a", "1.0.0", "next")],
+        [
+          makePublishRelease("@wolfstar/existing-b", "1.0.0", "next"),
+          { kind: "tag-only", name: "@wolfstar/private-example", version: "1.0.0" },
+        ],
+      ],
+    });
+  });
+});
+
+describe("publishWithStaging", () => {
+  let originalStageToken: string | undefined;
+  let originalNodeAuthToken: string | undefined;
+  let exitSpy: ReturnType<typeof vi.spyOn>;
+  let logSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    originalStageToken = process.env.NPM_STAGE_TOKEN;
+    originalNodeAuthToken = process.env.NODE_AUTH_TOKEN;
+    delete process.env.NPM_STAGE_TOKEN;
+    delete process.env.NODE_AUTH_TOKEN;
+    spawnSyncMock.mockReset();
+    exitSpy = vi.spyOn(process, "exit").mockImplementation((code?: string | number | null) => {
+      throw new Error(`process.exit(${code})`);
+    });
+    logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    if (originalStageToken === undefined) {
+      delete process.env.NPM_STAGE_TOKEN;
+    } else {
+      process.env.NPM_STAGE_TOKEN = originalStageToken;
+    }
+    if (originalNodeAuthToken === undefined) {
+      delete process.env.NODE_AUTH_TOKEN;
+    } else {
+      process.env.NODE_AUTH_TOKEN = originalNodeAuthToken;
+    }
+    exitSpy.mockRestore();
+    logSpy.mockRestore();
+  });
+
+  it("runs ordinary direct publish without NODE_AUTH_TOKEN when no packages are new", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+    process.env.NODE_AUTH_TOKEN = "npm_stray_token";
+
+    const { calls } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/existing")]],
+      versionsByPackage: { "@wolfstar/existing": ["0.0.0-stage", "1.0.0"] },
+    });
+
+    publishWithStaging();
+
+    expect(process.env.NPM_STAGE_TOKEN).toBeUndefined();
+    const publishCall = calls.find(
+      (call) => call.command === "changeset" && call.args[0] === "publish",
+    );
+    expect(publishCall?.args).toEqual(["publish"]);
+    expect(publishCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+    expect(publishCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
+    for (const call of calls) {
+      expect(call.env?.NPM_STAGE_TOKEN).toBeUndefined();
+      expect(call.env?.NODE_AUTH_TOKEN).toBeUndefined();
+    }
+  });
+
+  it("stages new packages with NODE_AUTH_TOKEN and keeps tokens out of direct publishes", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+    process.env.NODE_AUTH_TOKEN = "npm_stray_token";
+
+    const { calls, packedPlans } = mockChildCommands({
+      plan: [
+        [
+          makePublishRelease("@wolfstar/new-pkg", "0.1.0"),
+          makePublishRelease("@wolfstar/existing", "2.0.0"),
+        ],
+      ],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": "404",
+        "@wolfstar/existing": ["1.0.0"],
+      },
+    });
+
+    publishWithStaging();
+
+    expect(process.env.NPM_STAGE_TOKEN).toBeUndefined();
+
+    const stageCall = calls.find(
+      (call) =>
+        call.command === "changeset" && call.args[0] === "publish" && call.args.includes("--stage"),
+    );
+    expect(stageCall).toBeDefined();
+    expect(stageCall?.args).toContain("--no-git-tag");
+    expect(stageCall?.env?.NODE_AUTH_TOKEN).toBe("npm_stage_secret");
+    expect(stageCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
+
+    const directCall = calls.find(
+      (call) =>
+        call.command === "changeset" &&
+        call.args[0] === "publish" &&
+        !call.args.includes("--stage"),
+    );
+    expect(directCall).toBeDefined();
+    expect(directCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+    expect(directCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
+
+    for (const call of calls) {
+      if (call !== stageCall) {
+        expect(call.env?.NODE_AUTH_TOKEN).toBeUndefined();
+        expect(call.env?.NPM_STAGE_TOKEN).toBeUndefined();
+      }
+    }
+
+    expect(packedPlans["node_modules/.cache/publish-with-staging/staged"]?.plan).toEqual([
+      [makePublishRelease("@wolfstar/new-pkg", "0.1.0")],
+    ]);
+    expect(packedPlans["node_modules/.cache/publish-with-staging/direct"]?.plan).toEqual([
+      [makePublishRelease("@wolfstar/existing", "2.0.0")],
+    ]);
+  });
+
+  it("treats placeholder-only npm packages as new and warns when NPM_STAGE_TOKEN is missing", () => {
+    const { calls } = mockChildCommands({
+      plan: [
+        [
+          makePublishRelease("@wolfstar/placeholder-pkg", "0.1.0"),
+          makePublishRelease("@wolfstar/existing", "1.0.1"),
+        ],
+      ],
+      versionsByPackage: {
+        "@wolfstar/placeholder-pkg": ["0.0.0-stage", "0.0.0-bootstrap"],
+        "@wolfstar/existing": ["1.0.0"],
+      },
+    });
+
+    publishWithStaging();
+
+    expect(logSpy).toHaveBeenCalledWith(
+      "::warning::NPM_STAGE_TOKEN is not set, so these packages with no release on npm yet are not staged: @wolfstar/placeholder-pkg",
+    );
+    const stageCall = calls.find(
+      (call) => call.command === "changeset" && call.args.includes("--stage"),
+    );
+    expect(stageCall).toBeUndefined();
+
+    const directCall = calls.find(
+      (call) => call.command === "changeset" && call.args[0] === "publish",
+    );
+    expect(directCall).toBeDefined();
+    expect(directCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+  });
+
+  it("skips new packages during @next snapshot publishes even when NPM_STAGE_TOKEN is set", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+
+    const { calls, packedPlans } = mockChildCommands({
+      plan: [
+        [
+          makePublishRelease("@wolfstar/new-pkg", "0.0.0-next-123"),
+          makePublishRelease("@wolfstar/existing", "1.0.1-next-123"),
+        ],
+      ],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": "404",
+        "@wolfstar/existing": ["1.0.0"],
+      },
+    });
+
+    publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip" });
+
+    expect(logSpy).toHaveBeenCalledWith(
+      "::notice::Skipping packages that have no release on npm yet: @wolfstar/new-pkg",
+    );
+    expect(
+      calls.find((call) => call.command === "changeset" && call.args.includes("--stage")),
+    ).toBeUndefined();
+
+    const directCall = calls.find(
+      (call) => call.command === "changeset" && call.args[0] === "publish",
+    );
+    expect(directCall?.args).toContain("--no-git-tag");
+    expect(directCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+    expect(packedPlans["node_modules/.cache/publish-with-staging/direct"]?.plan).toEqual([
+      [makePublishRelease("@wolfstar/existing", "1.0.1-next-123", "next")],
+    ]);
+  });
+
+  it("does not publish or stage when snapshot only has new packages", () => {
+    const { calls } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/new-pkg", "0.0.0-next-123")]],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": "404",
+      },
+    });
+
+    publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip" });
+
+    expect(
+      calls.filter((call) => call.command === "changeset" && call.args[0] === "publish"),
+    ).toHaveLength(0);
+  });
+
+  it("still publishes existing packages before exiting non-zero if staging fails", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+
+    const { calls } = mockChildCommands({
+      plan: [
+        [
+          makePublishRelease("@wolfstar/new-pkg", "0.1.0"),
+          makePublishRelease("@wolfstar/existing", "1.0.1"),
+        ],
+      ],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": "404",
+        "@wolfstar/existing": ["1.0.0"],
+      },
+      stageStatus: 2,
+    });
+
+    expect(() => publishWithStaging()).toThrow("process.exit(2)");
+    expect(
+      calls.filter((call) => call.command === "changeset" && call.args[0] === "publish"),
+    ).toHaveLength(2);
+  });
+
+  it("throws when npm view fails with a non-404 error", () => {
+    mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/existing", "1.0.1")]],
+      versionsByPackage: {},
+    });
+    spawnSyncMock.mockImplementationOnce((command: string, args: string[]) => {
+      if (command === "changeset" && args[0] === "publish-plan") {
+        const outIndex = args.indexOf("--output");
+        writeFileSync(
+          resolve(repoRoot, args[outIndex + 1]),
+          JSON.stringify({ version: 1, plan: [[makePublishRelease("@wolfstar/existing")]] }),
+        );
+        return { status: 0, stdout: "", stderr: "" };
+      }
+      throw new Error(`Unexpected: ${command}`);
+    });
+    spawnSyncMock.mockImplementationOnce(() => ({
+      status: 1,
+      stdout: "",
+      stderr: "npm error code E500\nnpm error Internal Server Error",
+    }));
+
+    expect(() => publishWithStaging()).toThrow(
+      "Could not read the versions of @wolfstar/existing from the registry",
+    );
+  });
+
+  it("runs pnpm build without NPM_STAGE_TOKEN or NODE_AUTH_TOKEN when build is enabled", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+    process.env.NODE_AUTH_TOKEN = "npm_stray_token";
+
+    const { calls } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/new-pkg", "0.1.0")]],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": "404",
+      },
+    });
+
+    publishWithStaging({ build: true });
+
+    const buildCall = calls.find((call) => call.command === "pnpm" && call.args[0] === "build");
+    expect(buildCall).toBeDefined();
+    expect(buildCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
+    expect(buildCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+    expect(calls.indexOf(buildCall!)).toBe(0);
+
+    const stageCall = calls.find(
+      (call) => call.command === "changeset" && call.args.includes("--stage"),
+    );
+    expect(stageCall?.env?.NODE_AUTH_TOKEN).toBe("npm_stage_secret");
+  });
+
+  it("exits without running publish-plan if pnpm build fails", () => {
+    const calls: SpawnCall[] = [];
+    spawnSyncMock.mockImplementationOnce(
+      (command: string, args: string[], options?: { env?: NodeJS.ProcessEnv }) => {
+        calls.push({ command, args, env: options?.env ? { ...options.env } : undefined });
+        return { status: 1, stdout: "", stderr: "" };
+      },
+    );
+
+    expect(() => publishWithStaging({ build: true })).toThrow("process.exit(1)");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.command).toBe("pnpm");
+  });
+});

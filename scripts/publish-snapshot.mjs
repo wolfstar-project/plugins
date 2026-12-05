@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { runPublishWithRetry } from './run-with-retry.mjs';
+import { publishWithStaging } from "./publish-with-staging.mjs";
 
 // Changesets v3 makes `changeset version` exit with code 1 when there is nothing
 // to release, so that a no-op version step can no longer be followed by a
@@ -34,4 +34,4 @@ if (!(await hasPendingChangesets())) {
 
 run("changeset", ["version", "--snapshot", "next"]);
 run("pnpm", ["build"]);
-runPublishWithRetry("changeset", ["publish", "--tag", "next", "--no-git-tag"]);
+publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip" });
