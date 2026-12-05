@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { runPublishWithRetry } from "./run-with-retry.mjs";
 
 const rootDir = new URL("../", import.meta.url);
@@ -28,16 +28,80 @@ export function isNewPackage(versions) {
 }
 
 /**
+ * Names of the packages in `plan` that need a new package (or, transitively, a package that needs
+ * one) to be installable: publishing them while their dependency is only staged or skipped would
+ * release a version nobody can install. They wait until a later run, once the dependency has a real
+ * release. Only `dependencies`, `optionalDependencies` and non-optional `peerDependencies` count.
+ *
+ * @param {Release[][]} plan
+ * @param {ReadonlySet<string>} newPackages
+ * @param {ReadonlyMap<string, ReadonlySet<string>>} dependencies what each workspace package requires
+ * @returns {Set<string>}
+ */
+export function deferredDependents(plan, newPackages, dependencies) {
+  const planned = plan
+    .flat()
+    .filter((release) => release.kind === "publish")
+    .map((release) => release.name);
+  const blocked = new Set(newPackages);
+  const deferred = new Set();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const name of planned) {
+      if (blocked.has(name)) continue;
+      const required = dependencies.get(name);
+      if (required && [...required].some((dependency) => blocked.has(dependency))) {
+        blocked.add(name);
+        deferred.add(name);
+        changed = true;
+      }
+    }
+  }
+  return deferred;
+}
+
+/**
+ * What each package of the workspace (`packages/*`) requires from the others at install time.
+ *
+ * @returns {Map<string, Set<string>>}
+ */
+export function readWorkspaceDependencies() {
+  const dependencies = new Map();
+  const packagesDir = new URL("packages/", rootDir);
+  if (!existsSync(packagesDir)) return dependencies;
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    const manifest = new URL(`packages/${entry.name}/package.json`, rootDir);
+    if (!entry.isDirectory() || !existsSync(manifest)) continue;
+    const json = JSON.parse(readFileSync(manifest, "utf8"));
+    const optionalPeers = Object.entries(json.peerDependenciesMeta ?? {})
+      .filter(([, meta]) => meta?.optional)
+      .map(([name]) => name);
+    dependencies.set(
+      json.name,
+      new Set([
+        ...Object.keys(json.dependencies ?? {}),
+        ...Object.keys(json.optionalDependencies ?? {}),
+        ...Object.keys(json.peerDependencies ?? {}).filter((name) => !optionalPeers.includes(name)),
+      ]),
+    );
+  }
+  return dependencies;
+}
+
+/**
  * Splits a Changesets publish plan (chunks of releases, ordered by dependency) in two, keeping the
  * chunk order. The `tag-only` releases of private packages stay with the packages that publish
- * directly, and an optional `tag` replaces the dist-tag of every `publish` release.
+ * directly, and an optional `tag` replaces the dist-tag of every `publish` release. Packages in
+ * `deferred` are left out of both halves.
  *
  * @param {Release[][]} plan
  * @param {ReadonlySet<string>} newPackages
  * @param {string} [tag]
+ * @param {ReadonlySet<string>} [deferred]
  * @returns {{ staged: Release[][], direct: Release[][] }}
  */
-export function splitPlan(plan, newPackages, tag) {
+export function splitPlan(plan, newPackages, tag, deferred = new Set()) {
   const withTag = (/** @type {Release} */ release) =>
     tag && release.kind === "publish" ? { ...release, tag } : release;
   const keep = (/** @type {(release: Release) => boolean} */ filter) =>
@@ -45,7 +109,11 @@ export function splitPlan(plan, newPackages, tag) {
 
   return {
     staged: keep((release) => release.kind === "publish" && newPackages.has(release.name)),
-    direct: keep((release) => release.kind === "tag-only" || !newPackages.has(release.name)),
+    direct: keep(
+      (release) =>
+        release.kind === "tag-only" ||
+        (!newPackages.has(release.name) && !deferred.has(release.name)),
+    ),
   };
 }
 
@@ -114,6 +182,26 @@ function runOrExit(command, args, env) {
 }
 
 /**
+ * Whether `version` of `name` already waits for approval. Staging it again would hit the registry's
+ * unique version index, so a release run that follows another one must not try. A failed lookup is
+ * not an answer: the version is staged and a real conflict surfaces from there.
+ *
+ * @param {string} name
+ * @param {string} version
+ * @param {string} token
+ * @returns {boolean}
+ */
+function alreadyStaged(name, version, token) {
+  const { status, stdout } = spawnSync("npm", ["stage", "list", name, "--json"], {
+    cwd: rootDir,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    env: envWithoutTokens({ NODE_AUTH_TOKEN: token }),
+  });
+  return status === 0 && String(stdout).includes(`"${version}"`);
+}
+
+/**
  * Packs the releases of a plan into `dir`, so `changeset publish --from-pack-dir` can publish them.
  *
  * @param {Release[][]} plan
@@ -136,9 +224,11 @@ function packPlan(plan, dir) {
  * Publisher and lets a later run publish it directly. A new package is staged with the token in
  * `NPM_STAGE_TOKEN` only, never with the one the other packages are published with (none: OIDC).
  *
- * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', build?: boolean }} [options] `newPackages`
+ * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', build?: boolean, dependencies?: ReadonlyMap<string, ReadonlySet<string>> }} [options] `newPackages`
  * `skip` leaves a new package out instead of staging it (what a `@next` snapshot does: it would pile up
  * one staged version per push). `build` runs `pnpm build` after stripping `NPM_STAGE_TOKEN`.
+ * `dependencies` replaces what is read from `packages/*`/package.json (for tests). A package that needs a
+ * new package is deferred with it, see {@link deferredDependents}.
  * @returns {void}
  */
 export function publishWithStaging({
@@ -146,6 +236,7 @@ export function publishWithStaging({
   gitTag = true,
   newPackages = "stage",
   build = false,
+  dependencies,
 } = {}) {
   const token = process.env.NPM_STAGE_TOKEN;
   // Drop from process.env immediately so build scripts, non-staging steps, and child commands cannot read it.
@@ -182,8 +273,14 @@ export function publishWithStaging({
       return;
     }
 
-    const { staged, direct } = splitPlan(plan, isNew, tag);
+    const deferred = deferredDependents(plan, isNew, dependencies ?? readWorkspaceDependencies());
+    const { staged, direct } = splitPlan(plan, isNew, tag, deferred);
     const newList = [...isNew].join(", ");
+    if (deferred.size > 0) {
+      console.log(
+        `::notice::Deferring packages that need a package with no release on npm yet, until it has one: ${[...deferred].join(", ")}`,
+      );
+    }
     let stageStatus = 0;
 
     if (newPackages === "skip") {
@@ -193,14 +290,32 @@ export function publishWithStaging({
         `::warning::NPM_STAGE_TOKEN is not set, so these packages with no release on npm yet are not staged: ${newList}`,
       );
     } else {
-      const dir = `${workDir}/staged`;
-      packPlan(staged, dir);
-      // Never tag a release nobody has approved yet.
-      stageStatus = runCommand(
-        "changeset",
-        ["publish", "--from-pack-dir", dir, "--stage", "--no-git-tag"],
-        { NODE_AUTH_TOKEN: token },
-      );
+      const pending = staged
+        .map((chunk) =>
+          chunk.filter(
+            (release) =>
+              release.kind !== "publish" || !alreadyStaged(release.name, release.version, token),
+          ),
+        )
+        .filter((chunk) => chunk.length > 0);
+      if (pending.flat().length < staged.flat().length) {
+        console.log("::notice::Some new packages are already staged and wait for approval.");
+      }
+      if (pending.length > 0) {
+        const dir = `${workDir}/staged`;
+        packPlan(pending, dir);
+        // Never tag a release nobody has approved yet.
+        stageStatus = runCommand(
+          "changeset",
+          ["publish", "--from-pack-dir", dir, "--stage", "--no-git-tag"],
+          { NODE_AUTH_TOKEN: token },
+        );
+        if (stageStatus !== 0) {
+          console.log(
+            `::error::Staging ${newList} failed. Check that NPM_STAGE_TOKEN has not expired and can write these packages. The other packages still publish through OIDC, but the release step fails.`,
+          );
+        }
+      }
     }
 
     const directReleases = direct.flat();

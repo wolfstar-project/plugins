@@ -95,6 +95,15 @@ npmjs.com** (cannot be done from this repo):
      `npm stage approve <stage-id>`, which asks for 2FA). The next release run sees a real version
      and publishes the package through OIDC from then on, once its Trusted Publisher is
      configured. A staged version is not tagged in git or announced until then.
+   - A package that needs a new package (as a dependency, optional dependency or non-optional
+     peer dependency, directly or through another package) is held back with it: the release
+     does not publish a version nobody can install. A later run publishes it once the new
+     package has a real release.
+   - A version that is already staged is not staged again on the next push. If staging fails
+     (an expired or too narrow `NPM_STAGE_TOKEN` is the usual cause) the step ends with an
+     `::error::` annotation naming the token; the packages that publish through OIDC have been
+     published, but `changesets/action` reports the step as failed and skips their git tags and
+     the announcement, so check the token first and re-run the job.
    - The `@next` snapshot job never stages: it skips a new package.
    - A staged version cannot be published over: approve or `npm stage reject` it before
      publishing the same version another way.

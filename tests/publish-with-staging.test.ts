@@ -11,6 +11,7 @@ vi.mock("node:child_process", () => ({
 }));
 
 import {
+  deferredDependents,
   isNewPackage,
   publishWithStaging,
   splitPlan,
@@ -34,11 +35,13 @@ function mockChildCommands({
   versionsByPackage,
   stageStatus = 0,
   directStatus = 0,
+  stagedByPackage = {},
 }: {
   plan: Release[][];
   versionsByPackage: Record<string, string[] | "404">;
   stageStatus?: number;
   directStatus?: number;
+  stagedByPackage?: Record<string, string[]>;
 }) {
   const calls: SpawnCall[] = [];
   const packedPlans: Record<string, { version: number; plan: Release[][] }> = {};
@@ -58,6 +61,15 @@ function mockChildCommands({
           return { status: 1, stdout: "", stderr: "npm error code E404\nnpm error 404 Not Found" };
         }
         return { status: 0, stdout: JSON.stringify(entry ?? []), stderr: "" };
+      }
+
+      if (command === "npm" && args[0] === "stage" && args[1] === "list") {
+        const versions = stagedByPackage[args[2]] ?? [];
+        return {
+          status: 0,
+          stdout: JSON.stringify(versions.map((version) => ({ name: args[2], version }))),
+          stderr: "",
+        };
       }
 
       if (command === "changeset" && args[0] === "publish-plan") {
@@ -126,6 +138,37 @@ describe("splitPlan", () => {
           { kind: "tag-only", name: "@wolfstar/private-example", version: "1.0.0" },
         ],
       ],
+    });
+  });
+});
+
+describe("deferredDependents", () => {
+  const plan: Release[][] = [
+    [makePublishRelease("@wolfstar/new"), makePublishRelease("@wolfstar/leaf")],
+    [makePublishRelease("@wolfstar/needs-new")],
+    [makePublishRelease("@wolfstar/needs-needs-new")],
+  ];
+  const dependencies = new Map([
+    ["@wolfstar/needs-new", new Set(["@wolfstar/new"])],
+    ["@wolfstar/needs-needs-new", new Set(["@wolfstar/needs-new", "@wolfstar/leaf"])],
+    ["@wolfstar/leaf", new Set(["left-pad"])],
+  ]);
+
+  it("defers the packages that need a new package, directly or through another deferred one", () => {
+    expect(deferredDependents(plan, new Set(["@wolfstar/new"]), dependencies)).toEqual(
+      new Set(["@wolfstar/needs-new", "@wolfstar/needs-needs-new"]),
+    );
+  });
+
+  it("defers nothing when no planned package needs a new one", () => {
+    expect(deferredDependents(plan, new Set(["@wolfstar/leaf"]), new Map())).toEqual(new Set());
+  });
+
+  it("leaves deferred packages out of both halves of the split", () => {
+    const deferred = new Set(["@wolfstar/needs-new", "@wolfstar/needs-needs-new"]);
+    expect(splitPlan(plan, new Set(["@wolfstar/new"]), undefined, deferred)).toEqual({
+      staged: [[makePublishRelease("@wolfstar/new")]],
+      direct: [[makePublishRelease("@wolfstar/leaf")]],
     });
   });
 });
@@ -228,9 +271,10 @@ describe("publishWithStaging", () => {
     expect(directCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
 
     for (const call of calls) {
-      if (call !== stageCall) {
+      expect(call.env?.NPM_STAGE_TOKEN).toBeUndefined();
+      // only the staging lookup and the staging itself carry the token
+      if (call !== stageCall && !(call.command === "npm" && call.args[0] === "stage")) {
         expect(call.env?.NODE_AUTH_TOKEN).toBeUndefined();
-        expect(call.env?.NPM_STAGE_TOKEN).toBeUndefined();
       }
     }
 
@@ -371,6 +415,80 @@ describe("publishWithStaging", () => {
     expect(() => publishWithStaging()).toThrow(
       "Could not read the versions of @wolfstar/existing from the registry",
     );
+  });
+
+  it("holds back a package that needs a new package until that package has a release", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+
+    const { packedPlans } = mockChildCommands({
+      plan: [
+        [makePublishRelease("@wolfstar/new-pkg", "0.1.0")],
+        [makePublishRelease("@wolfstar/needs-new", "1.0.1")],
+        [makePublishRelease("@wolfstar/free", "1.0.1")],
+      ],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": "404",
+        "@wolfstar/needs-new": ["1.0.0"],
+        "@wolfstar/free": ["1.0.0"],
+      },
+    });
+
+    publishWithStaging({
+      dependencies: new Map([["@wolfstar/needs-new", new Set(["@wolfstar/new-pkg"])]]),
+    });
+
+    expect(packedPlans["node_modules/.cache/publish-with-staging/direct"]?.plan).toEqual([
+      [makePublishRelease("@wolfstar/free", "1.0.1")],
+    ]);
+    expect(logSpy).toHaveBeenCalledWith(
+      "::notice::Deferring packages that need a package with no release on npm yet, until it has one: @wolfstar/needs-new",
+    );
+  });
+
+  it("does not stage a version that already waits for approval", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+
+    const { calls } = mockChildCommands({
+      plan: [
+        [
+          makePublishRelease("@wolfstar/new-pkg", "0.1.0"),
+          makePublishRelease("@wolfstar/existing", "1.0.1"),
+        ],
+      ],
+      versionsByPackage: {
+        "@wolfstar/new-pkg": ["0.0.0-stage"],
+        "@wolfstar/existing": ["1.0.0"],
+      },
+      stagedByPackage: { "@wolfstar/new-pkg": ["0.1.0"] },
+    });
+
+    publishWithStaging({ dependencies: new Map() });
+
+    expect(
+      calls.find((call) => call.command === "changeset" && call.args.includes("--stage")),
+    ).toBeUndefined();
+    expect(logSpy).toHaveBeenCalledWith(
+      "::notice::Some new packages are already staged and wait for approval.",
+    );
+    expect(
+      calls.filter((call) => call.command === "changeset" && call.args[0] === "publish"),
+    ).toHaveLength(1);
+  });
+
+  it("names the token in an error annotation when staging fails", () => {
+    process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
+
+    mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/new-pkg", "0.1.0")]],
+      versionsByPackage: { "@wolfstar/new-pkg": "404" },
+      stageStatus: 1,
+    });
+
+    expect(() => publishWithStaging({ dependencies: new Map() })).toThrow("process.exit(1)");
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringContaining("::error::Staging @wolfstar/new-pkg failed"),
+    );
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("NPM_STAGE_TOKEN"));
   });
 
   it("runs pnpm build without NPM_STAGE_TOKEN or NODE_AUTH_TOKEN when build is enabled", () => {
