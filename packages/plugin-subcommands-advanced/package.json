@@ -73,7 +73,7 @@
   "devDependencies": {
     "@sapphire/result": "^3.0.0",
     "@wolfstar/http-framework": "^6.6.0",
-    "@wolfstar/http-framework-test-utils": "^4.0.4",
+    "@wolfstar/http-framework-test-utils": "^5.0.1",
     "@wolfstar/kit": "^0.3.1",
     "@wolfstar/schema": "^0.12.0"
   },
