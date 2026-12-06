@@ -561,8 +561,8 @@ importers:
         specifier: ^6.6.0
         version: 6.6.0(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.2.16)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
       '@wolfstar/http-framework-test-utils':
-        specifier: ^4.0.4
-        version: 4.0.4(@wolfstar/http-framework@6.6.0(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.2.16)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)
+        specifier: ^5.0.1
+        version: 5.0.1(@wolfstar/http-framework@6.6.0(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.2.16)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)
       '@wolfstar/kit':
         specifier: ^0.3.1
         version: 0.3.1(magicast@0.5.5)
@@ -2728,11 +2728,11 @@ packages:
     peerDependencies:
       discord-api-types: ^0.38.30
 
-  '@wolfstar/http-framework-test-utils@4.0.4':
-    resolution: {integrity: sha512-ToZGMnWymT73sG6tq13QZhMUWRuYWcYNDJv+FWmbohiH6P1E9v5LmoSrU/dHSO7DN6siLoZUFrwYLlQTn1PLzg==}
-    engines: {node: '>=20'}
+  '@wolfstar/http-framework-test-utils@5.0.1':
+    resolution: {integrity: sha512-k1i/Ig9bFRmLa3t46UjRgzKRnT2Ksuf/jDQzBIbXPfuRiLCPpSZXaR3RK0/QYzIBi8nzRBQZFJY6pvb06TZ96w==}
+    engines: {node: '>=24'}
     peerDependencies:
-      '@wolfstar/http-framework': ^6.5.1
+      '@wolfstar/http-framework': ^7.0.2
       vitest: '>=5.0.0'
     peerDependenciesMeta:
       vitest:
@@ -6866,7 +6866,7 @@ snapshots:
     dependencies:
       discord-api-types: 0.38.56
 
-  '@wolfstar/http-framework-test-utils@4.0.4(@wolfstar/http-framework@6.6.0(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.2.16)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)':
+  '@wolfstar/http-framework-test-utils@5.0.1(@wolfstar/http-framework@6.6.0(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.2.16)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)':
     dependencies:
       '@wolfstar/http-framework': 6.6.0(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.2.16)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
     optionalDependencies:
