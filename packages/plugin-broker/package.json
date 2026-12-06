@@ -73,11 +73,11 @@
   },
   "devDependencies": {
     "@sapphire/pieces": "^5.0.1",
-    "@wolfstar/http-framework": "^6.6.0",
+    "@wolfstar/http-framework": "^6.6.1",
     "@wolfstar/kit": "^0.3.1",
     "@wolfstar/plugin-gateway": "workspace:^",
-    "@wolfstar/schema": "^0.12.0",
-    "ioredis": "^6.1.0"
+    "@wolfstar/schema": "^0.12.1",
+    "ioredis": "^6.1.1"
   },
   "peerDependencies": {
     "@wolfstar/http-framework": "^3.4.0 || ^5.0.0 || ^6.0.0",
