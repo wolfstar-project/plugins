@@ -124,6 +124,18 @@ const label: APILabelComponent = {
 };
 
 describe("createComponent", () => {
+  test("preserves an overflow menu used as a section accessory", () => {
+    const accessory = { type: ComponentType.OverflowMenu as const, groups: [] };
+    const section = new SectionComponent({
+      type: ComponentType.Section,
+      components: [{ type: ComponentType.TextDisplay, content: "Details" }],
+      accessory,
+    });
+
+    expect(section.accessory).toBeInstanceOf(Component);
+    expect(section.accessory.toJSON()).toEqual(accessory);
+  });
+
   test.each<[string, APIAnyComponent, abstract new (...args: never[]) => object]>([
     ["an action row", row, ActionRow],
     ["an interactive button", row.components[0]!, InteractiveButtonComponent],

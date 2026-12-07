@@ -2,13 +2,12 @@ import { SectionComponent as BaseSectionComponent } from "@discordjs/structures"
 import type { APISectionComponent } from "discord-api-types/v10";
 import {
   createComponent,
-  type ButtonComponent,
+  type ComponentOf,
   type ComponentInSection,
 } from "../../util/components.js";
 import { Mixin } from "../Mixin.js";
 import { initStructure, kData, StructureMixin } from "../Structure.js";
 import { ComponentMixin } from "./Component.js";
-import type { ThumbnailComponent } from "./ThumbnailComponent.js";
 
 export interface SectionComponent extends StructureMixin<APISectionComponent>, ComponentMixin {}
 
@@ -34,9 +33,9 @@ export class SectionComponent extends BaseSectionComponent<""> {
   }
 
   /**
-   * The button or thumbnail shown next to the section.
+   * The accessory shown next to the section.
    */
-  public get accessory(): ButtonComponent | ThumbnailComponent {
+  public get accessory(): ComponentOf<APISectionComponent["accessory"]> {
     return createComponent(this[kData].accessory);
   }
 }

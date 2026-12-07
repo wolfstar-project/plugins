@@ -62,7 +62,7 @@ export interface ClientApplicationEditOptions {
   customInstallURL?: string;
   description?: string;
   eventWebhooksURL?: string | null;
-  eventWebhooksStatus?: ApplicationWebhookEventStatus;
+  eventWebhooksStatus?: RESTPatchCurrentApplicationJSONBody["event_webhooks_status"];
   eventWebhooksTypes?: ApplicationWebhookEventType[];
   flags?: ApplicationFlagsResolvable;
   icon?: ImageResolvable | null;
