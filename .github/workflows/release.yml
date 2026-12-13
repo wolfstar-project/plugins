@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       github.repository_owner == 'wolfstar-project'
+      && github.ref == 'refs/heads/main'
       && (
           (github.event_name == 'push' && !contains(github.event.head_commit.message, 'chore: version packages') && !contains(github.event.head_commit.message, 'chore: update changelog and release'))
           || github.event_name == 'workflow_dispatch'
@@ -91,17 +92,16 @@ jobs:
         run: pnpm run publish:snapshot
         env:
           # The v3 changelog generator queries GitHub while versioning snapshots.
-          GITHUB_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           # No NPM_TOKEN/NODE_AUTH_TOKEN: npm authenticates via OIDC trusted
           # publishing (id-token: write above), which also implies provenance.
 
   release:
     name: Create Release PR or Publish
     runs-on: ubuntu-latest
-    if: github.repository_owner == 'wolfstar-project'
+    if: github.repository_owner == 'wolfstar-project' && github.ref == 'refs/heads/main'
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
       id-token: write
     outputs:
       published: ${{ steps.changesets.outputs.published }}
@@ -111,7 +111,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          token: ${{ secrets.WOLFSTAR_TOKEN }}
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -135,11 +135,20 @@ jobs:
       # (or remove it when not onboarding new packages); the script strips it from
       # process.env before pnpm build and passes NODE_AUTH_TOKEN only to the
       # staging invocation.
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Process Changesets
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          github-token: ${{ secrets.WOLFSTAR_TOKEN }}
+          github-token: ${{ steps.app-token.outputs.token }}
           publish-script: pnpm run publish
           pr-title: "chore: update changelog and release"
           commit-message: "chore: update changelog and release"
