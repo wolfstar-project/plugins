@@ -73,8 +73,8 @@ pnpm exec knip                            # unused code/dependency check (CI's ð
   - Use `deps` for dependency updates, `release` for the release PR, and `ci` for workflow changes.
   - Omit the scope when the change is too broad for a single one.
   - A new package must be added to the `scopes` list in that workflow. It runs on `pull_request`, so it reads the list from the PR merge commit: the PR that adds a package can use its new scope.
-  - `labeler.yml` and the Renovate changeset job skip fork PRs and never run
-    pull request code with the GitHub App private key.
+  - `labeler.yml` and the Renovate changeset job skip fork PRs and do not run PR code.
+    Only the Renovate changeset job uses the GitHub App private key.
 - PR description: always create PRs using [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) â€” fill in every section (linked issue, context, description, key changes, testing instructions, type of change, pre-flight checklist; write `N/A` under testing instructions when nothing needs checking by hand) instead of writing a free-form body. Tick the checklist items that apply, never drop a section, and pass the filled template to `gh pr create --body-file`.
 - Skills: when you need to commit, use the `/git-commit` skill if it is available in your environment (otherwise commit by hand following the Conventional Commits rules); when you need to open a PR, use the `/create-pull-request` skill if available (otherwise `gh pr create`). Either way the PR must follow the template rule above.
 - To implement a `Feature` issue (issue type `Feature`; legacy issues not yet typed: label `feature`), use the repo skill `/implement-issue` (`.claude/skills/implement-issue/`): it reads the implementation plan Pullfrog posted on the issue, checks it against the code, then follows the conventions in this file through to the PR.
