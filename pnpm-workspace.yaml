@@ -16,4 +16,4 @@ minimumReleaseAgeExclude:
 # (wolfstar-project/stars-components#403); two copies split the module augmentations of `Container`.
 # Remove once the published framework depends on ^5.
 overrides:
-  "@sapphire/pieces": "^5.0.1"
+  "@sapphire/pieces": "^5.0.2"
