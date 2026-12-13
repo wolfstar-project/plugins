@@ -25,6 +25,6 @@ export class LabelComponent extends Component<APILabelComponent> {
    * The component the label is for.
    */
   public get component(): ComponentInLabel {
-    return createComponent(this[kData].component);
+    return createComponent(this[kData].component) as ComponentInLabel;
   }
 }

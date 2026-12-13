@@ -295,7 +295,9 @@ export class Message<InGuild extends boolean = boolean> extends BaseMessage<Null
    * ones with `@discordjs/builders`.
    */
   public get components(): MessageTopLevelComponent[] {
-    return (this[kData].components ?? []).map((component) => createComponent(component));
+    return (this[kData].components ?? []).map((component) =>
+      createComponent(component),
+    ) as MessageTopLevelComponent[];
   }
 
   /**
