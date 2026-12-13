@@ -1,7 +1,7 @@
 name: PR Labeler
 on:
   # Same-repository PRs only; this workflow does not check out or run PR code.
-  # The app token keeps downstream label-triggered workflows eligible to run.
+  # Renovate supplies its own dependencies label; the package labels need no App key.
   pull_request:
     types:
       - opened
@@ -13,19 +13,12 @@ jobs:
     name: Label
     if: github.event.action != 'edited' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-      - name: Create repository-scoped GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: read
-          permission-pull-requests: write
-
       - name: Label pull request
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
-          repo-token: "${{ steps.app-token.outputs.token }}"
+          repo-token: ${{ github.token }}
           sync-labels: true
