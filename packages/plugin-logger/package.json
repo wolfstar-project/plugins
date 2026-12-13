@@ -92,9 +92,9 @@
   "devDependencies": {
     "@wolfstar/http-framework": "^7.0.3",
     "@wolfstar/kit": "^0.3.1",
-    "@wolfstar/schema": "^0.12.0",
+    "@wolfstar/schema": "^0.12.2",
     "consola": "^3.4.2",
-    "evlog": "^2.37.1",
+    "evlog": "^2.40.1",
     "winston": "^3.19.0"
   },
   "peerDependencies": {
