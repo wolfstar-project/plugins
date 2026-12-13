@@ -25,7 +25,9 @@ export class ContainerComponent extends BaseContainerComponent<""> {
    * The components in this container.
    */
   public get components(): ComponentInContainer[] {
-    return this[kData].components.map((component) => createComponent(component));
+    return this[kData].components.map((component) =>
+      createComponent(component),
+    ) as ComponentInContainer[];
   }
 
   /**
