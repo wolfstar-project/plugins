@@ -41,25 +41,29 @@ Optional metadata in the changeset summary (parsed by `.changeset/generator.ts`)
 
 ## One-time setup (required before first release)
 
-### 1. Allow GitHub Actions to create pull requests
+### 1. Configure the WolfStar Automation GitHub App
 
-Under **Settings → Actions → General → Workflow permissions**, enable
-**Allow GitHub Actions to create and approve pull requests**.
+Install the organization-owned app on this repository with **Contents: Read and
+write** and **Pull requests: Read and write**. The workflows mint short-lived,
+repository-scoped installation tokens; the snapshot job's changelog lookup
+uses the built-in read-only workflow token instead.
 
-Without this, `changesets/action` fails when it attempts to open the release PR.
+In **Settings → Secrets and variables → Actions**, add the app's Client ID as
+the variable `APP_CLIENT_ID` and the PEM as the secret `APP_PRIVATE_KEY`.
+Configure both before merging the migration. Keep the legacy PAT until the
+release, label and Renovate workflows have been verified.
 
-### 2. Configure secrets
+The documentation workflow also requires this app installed on
+`wolfstar-project/docs`. It only requests access to that target when opening
+or updating the generated documentation PR.
 
-Repository secrets (**Settings → Secrets and variables → Actions**):
+For brand-new packages only, configure the optional repository secret
+`NPM_STAGE_TOKEN` to stage the first version. Use a short-lived, granular npm
+token limited to the packages being bootstrapped; remove it afterward.
 
-| Secret            | Description                                                                                                                                                                                                                                                                                                             |
-| :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WOLFSTAR_TOKEN`  | A GitHub PAT with `repo` and `workflow` scopes. Passed to `changesets/action` through its `github-token` input (v2 ignores the `GITHUB_TOKEN` environment variable) to push commits and open PRs; also exposed as `GITHUB_TOKEN` to the `@next` snapshot changelog generator.                                           |
-| `NPM_STAGE_TOKEN` | Optional granular npm access token used only to stage brand-new packages that have no real release on npm yet (and therefore cannot have a Trusted Publisher). Give it the shortest practical expiry, restrict it to the package(s) being bootstrapped, and rotate or remove it once Trusted Publishers are configured. |
+### 2. npm trusted publishing
 
 npm authentication for existing packages uses **trusted publishing (OIDC)**, not a token secret — see below.
-
-### 3. npm trusted publishing
 
 Both the `snapshot` and `release` jobs authenticate to npm via
 [OIDC trusted publishing](https://docs.npmjs.com/trusted-publishers/) instead of a
@@ -114,7 +118,7 @@ npmjs.com** (cannot be done from this repo):
 Provenance attestations are generated automatically under trusted publishing — no
 `NPM_CONFIG_PROVENANCE` flag needed.
 
-### 4. Install the autofix.ci GitHub App (optional)
+### 3. Install the autofix.ci GitHub App (optional)
 
 `.github/workflows/autofix.yml` uses the [autofix.ci](https://autofix.ci) GitHub App to
 push lint/format fixes back to PR branches. Install it at <https://github.com/apps/autofix-ci>.

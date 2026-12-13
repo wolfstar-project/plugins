@@ -1,7 +1,7 @@
 name: PR Labeler
 on:
-  # `pull_request_target` is blocked on public repositories by default, and this
-  # workflow runs no pull request code and needs no elevated token for same-repo PRs.
+  # Same-repository PRs only; this workflow does not check out or run PR code.
+  # Renovate supplies its own dependencies label; the package labels need no App key.
   pull_request:
     types:
       - opened
@@ -20,5 +20,5 @@ jobs:
       - name: Label pull request
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
-          repo-token: "${{ secrets.WOLFSTAR_TOKEN }}"
+          repo-token: ${{ github.token }}
           sync-labels: true

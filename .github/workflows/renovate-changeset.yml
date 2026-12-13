@@ -9,12 +9,24 @@ on:
 jobs:
   renovate-changeset:
     runs-on: ubuntu-latest
-    if: ${{ github.event.pull_request.user.login == 'renovate[bot]' && contains(github.event.pull_request.labels.*.name, 'dependencies') }}
+    # Read PR data through the API; do not check out or execute PR code.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login == 'renovate[bot]'
+      && contains(github.event.pull_request.labels.*.name, 'dependencies')
     permissions: {}
     steps:
+      - name: Create repository-scoped GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+
       - uses: mscharley/dependency-changesets-action@874dac2372a085cb94f750e8bdf5b1173a838a75 # v1.2.5
         with:
-          token: ${{ secrets.WOLFSTAR_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           changeset-folder: ".changeset"
-          author-name: "wolfstarbot"
-          author-email: "169603024+wolfstarbot@users.noreply.github.com"
+          sign-commits: true

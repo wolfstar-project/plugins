@@ -17,12 +17,13 @@ concurrency:
 jobs:
   docs:
     name: Documentation
-    uses: wolfstar-project/.github/.github/workflows/reusable-documentation.yml@ce986f2a51f868fc0733cdbc866d78ec2f1b13b4 # main
+    uses: wolfstar-project/.github/.github/workflows/reusable-documentation.yml@700feb94d7f28f753dd492c25c02264d6b8fe0c0
     with:
       project-name: plugins
       # See scripts/generate-docs.mjs: typedoc doesn't support this repo's typescript@7.0.2 yet,
       # so the script runs it against an isolated, compatible typescript instead.
       docgen-command: mkdir -p docs-output && node scripts/generate-docs.mjs --options typedoc.json --json docs-output/api.json
       docs-repository: wolfstar-project/docs
+      app-client-id: ${{ vars.APP_CLIENT_ID }}
     secrets:
-      WOLFSTAR_TOKEN: ${{ secrets.WOLFSTAR_TOKEN }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
