@@ -68,7 +68,7 @@
   "dependencies": {
     "@discordjs/builders": "^1.15.0",
     "@discordjs/collection": "^2.1.1",
-    "discord-api-types": "^0.38.33"
+    "discord-api-types": "^0.38.62"
   },
   "devDependencies": {
     "@sapphire/result": "^3.0.0",

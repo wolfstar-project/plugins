@@ -73,7 +73,7 @@
     "@sapphire/utilities": "^4.0.0",
     "@wolfstar/i18next-backend": "^2.0.13",
     "chokidar": "^6.0.0",
-    "discord-api-types": "^0.38.33",
+    "discord-api-types": "^0.38.62",
     "i18next": "^27.2.10"
   },
   "devDependencies": {
