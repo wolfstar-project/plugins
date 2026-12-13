@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-scheduled-tasks",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Plugin for @wolfstar/http-framework to schedule one-off and repeated tasks, backed by BullMQ",
   "keywords": [
     "bullmq",

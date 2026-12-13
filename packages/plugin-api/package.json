@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-api",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "description": "Plugin for @wolfstar/http-framework exposing a standalone REST API server (routes, middlewares, router)",
   "keywords": [
     "api",
