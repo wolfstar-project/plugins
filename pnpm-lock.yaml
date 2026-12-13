@@ -341,8 +341,8 @@ importers:
   packages/plugin-cache:
     dependencies:
       discord-api-types:
-        specifier: ^0.38.33
-        version: 0.38.56
+        specifier: ^0.38.62
+        version: 0.38.62
     devDependencies:
       '@wolfstar/kit':
         specifier: ^0.3.1
@@ -381,8 +381,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-cache
       discord-api-types:
-        specifier: ^0.38.33
-        version: 0.38.56
+        specifier: ^0.38.62
+        version: 0.38.62
     devDependencies:
       '@wolfstar/http-framework':
         specifier: ^7.0.3
@@ -415,8 +415,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       discord-api-types:
-        specifier: ^0.38.33
-        version: 0.38.56
+        specifier: ^0.38.62
+        version: 0.38.62
       i18next:
         specifier: ^27.2.10
         version: 27.2.10(typescript@7.0.2)
@@ -551,8 +551,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       discord-api-types:
-        specifier: ^0.38.33
-        version: 0.38.56
+        specifier: ^0.38.62
+        version: 0.38.62
     devDependencies:
       '@sapphire/result':
         specifier: ^3.0.0
@@ -3232,8 +3232,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  discord-api-types@0.38.56:
-    resolution: {integrity: sha512-Hti4RZsGvF5C7SM8rF2MDHtIm0Hyfrlk84GpEA29nj91tvVVMvX+oQSCodu10t2ZcjFGofq8TX0YyC04B2E69Q==}
+  discord-api-types@0.38.62:
+    resolution: {integrity: sha512-HaBNBR5/IexJZg4Cvehcvf4jJ1d/0eXkPz0B+qeDTDcgG8t3UAqzRq2Ve9FaJbSbGPHliAAYMEwakSOB0fM79Q==}
 
   dotenv@17.4.2:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
@@ -5083,7 +5083,7 @@ snapshots:
       '@discordjs/formatters': 0.6.2
       '@discordjs/util': 1.2.0
       '@sapphire/shapeshift': 4.0.0
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
       fast-deep-equal: 3.1.3
       ts-mixer: 6.0.4
       tslib: 2.9.1
@@ -5097,18 +5097,18 @@ snapshots:
       '@discordjs/ws': 2.0.4
       '@sapphire/snowflake': 3.5.5
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
   '@discordjs/formatters@0.6.2':
     dependencies:
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
 
   '@discordjs/formatters@1.0.0-pr-11602.1789066132-275cd4b42':
     dependencies:
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
 
   '@discordjs/rest@2.6.3':
     dependencies:
@@ -5117,7 +5117,7 @@ snapshots:
       '@sapphire/async-queue': 1.5.5
       '@sapphire/snowflake': 3.5.5
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
       magic-bytes.js: 1.13.1
       tslib: 2.9.1
       undici: 6.29.0
@@ -5126,11 +5126,11 @@ snapshots:
     dependencies:
       '@discordjs/formatters': 1.0.0-pr-11602.1789066132-275cd4b42
       '@sapphire/snowflake': 3.5.5
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
 
   '@discordjs/util@1.2.0':
     dependencies:
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
 
   '@discordjs/ws@2.0.4':
     dependencies:
@@ -5140,7 +5140,7 @@ snapshots:
       '@sapphire/async-queue': 1.5.5
       '@types/ws': 8.18.2
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
       tslib: 2.9.1
       ws: 8.22.0
     transitivePeerDependencies:
@@ -6827,9 +6827,9 @@ snapshots:
       - '@types/react'
       - react-devtools-core
 
-  '@wolfstar/discord-utilities@0.1.3(discord-api-types@0.38.56)':
+  '@wolfstar/discord-utilities@0.1.3(discord-api-types@0.38.62)':
     dependencies:
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
 
   '@wolfstar/http-framework-test-utils@5.0.1(@wolfstar/http-framework@7.0.3(acorn@8.19.0)(magicast@0.5.5)(oxc-parser@0.160.0)(rolldown@1.3.4)(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)':
     dependencies:
@@ -6848,10 +6848,10 @@ snapshots:
       '@sapphire/utilities': 4.0.0
       '@vladfrangu/async_event_emitter': 2.4.7
       '@wolfstar/cli': 3.0.1(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
-      '@wolfstar/discord-utilities': 0.1.3(discord-api-types@0.38.56)
+      '@wolfstar/discord-utilities': 0.1.3(discord-api-types@0.38.62)
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
       chokidar: 6.0.0
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
       mlly: 1.8.2
       unimport: 7.0.3(acorn@8.19.0)(oxc-parser@0.160.0)(rolldown@1.2.16)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
@@ -6886,10 +6886,10 @@ snapshots:
       '@sapphire/utilities': 4.0.0
       '@vladfrangu/async_event_emitter': 2.4.7
       '@wolfstar/cli': 3.0.1(tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1))(typescript@7.0.2)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
-      '@wolfstar/discord-utilities': 0.1.3(discord-api-types@0.38.56)
+      '@wolfstar/discord-utilities': 0.1.3(discord-api-types@0.38.62)
       '@wolfstar/schema': 0.12.2(magicast@0.5.5)
       chokidar: 6.0.0
-      discord-api-types: 0.38.56
+      discord-api-types: 0.38.62
       mlly: 1.8.2
       unimport: 7.0.3(acorn@8.19.0)(oxc-parser@0.160.0)(rolldown@1.3.4)(vite@8.3.3(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
@@ -7245,7 +7245,7 @@ snapshots:
 
   detect-libc@2.1.2: {}
 
-  discord-api-types@0.38.56: {}
+  discord-api-types@0.38.62: {}
 
   dotenv@17.4.2: {}
 
