@@ -1,5 +1,11 @@
 # @wolfstar/plugin-subcommands-advanced
 
+## 3.0.5
+
+### Patch Changes
+
+- [#324](https://github.com/wolfstar-project/plugins/pull/324) [`f1c6620`](https://github.com/wolfstar-project/plugins/commit/f1c66206ee57ac5ac223f883dff65f1d76d5c204) - fix(deps): update wolfstar stack (major) Thanks [@renovate](https://github.com/apps/renovate)!
+
 ## 3.0.4
 
 ### Patch Changes

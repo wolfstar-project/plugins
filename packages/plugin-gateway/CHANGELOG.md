@@ -1,5 +1,13 @@
 # @wolfstar/plugin-gateway
 
+## 0.17.3
+
+### Patch Changes
+
+- [#324](https://github.com/wolfstar-project/plugins/pull/324) [`f1c6620`](https://github.com/wolfstar-project/plugins/commit/f1c66206ee57ac5ac223f883dff65f1d76d5c204) - fix(deps): update wolfstar stack (major) Thanks [@renovate](https://github.com/apps/renovate)!
+
+- [#326](https://github.com/wolfstar-project/plugins/pull/326) [`6930a46`](https://github.com/wolfstar-project/plugins/commit/6930a46206c3326354a7a0032f78e30749ac139a) - Align application webhook edits and section accessory types with the current Discord API types.
+
 ## 0.17.2
 
 ### Patch Changes
