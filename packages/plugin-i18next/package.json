@@ -74,7 +74,7 @@
     "@wolfstar/i18next-backend": "^2.1.1",
     "chokidar": "^6.0.1",
     "discord-api-types": "^0.38.62",
-    "i18next": "^27.2.11"
+    "i18next": "^27.2.12"
   },
   "devDependencies": {
     "@wolfstar/http-framework": "^7.0.3",
