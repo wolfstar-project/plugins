@@ -10,6 +10,7 @@ import {
   type GatewayDispatchEmitterLike,
   type GatewayReplayTargetLike,
 } from "../../src/index.js";
+import { createHttpReceiver } from "../../src/http.js";
 
 declare const gatewayClient: GatewayClient;
 declare const broker: Broker;
@@ -24,3 +25,9 @@ export const target: GatewayReplayTargetLike = gatewayClient;
 export const stopReplaying: () => void = replayGatewayDispatches(consumer, gatewayClient, {
   events: ["MESSAGE_CREATE"],
 });
+
+// An HTTP receiver stands in for a consumer.
+export const stopReplayingOverHttp: () => void = replayGatewayDispatches(
+  createHttpReceiver({ secret: "secret" }),
+  gatewayClient,
+);

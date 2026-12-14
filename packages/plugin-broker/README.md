@@ -257,6 +257,50 @@ emitted by `READY` is not forwarded
 ([#243](https://github.com/wolfstar-project/plugins/issues/243)), so such a listener on the workers
 misses it.
 
+### HTTP transport (no Redis)
+
+`@wolfstar/plugin-broker/http` delivers the same dispatches over signed HTTP requests, for an HTTP-only bot
+with no Redis shared with the gateway process. It uses web APIs only, so the receiver runs in Node and in Workers.
+
+```ts
+// Gateway process
+import { forwardGatewayDispatches } from "@wolfstar/plugin-broker";
+import { createHttpBroker } from "@wolfstar/plugin-broker/http";
+
+const broker = createHttpBroker({
+  url: "https://bot.example.com/gateway",
+  secret: process.env.GATEWAY_SECRET!,
+  retries: 5, // after the first attempt
+  concurrency: 1, // keeps the order, a retry holds up the next events
+});
+forwardGatewayDispatches(gatewayClient, broker, { onError: console.error });
+
+// HTTP bot, on a `GatewayClient` that is never connected
+import { replayGatewayDispatches } from "@wolfstar/plugin-broker";
+import { createHttpReceiver } from "@wolfstar/plugin-broker/http";
+
+const receiver = createHttpReceiver({ secret: process.env.GATEWAY_SECRET!, dedupe: true });
+replayGatewayDispatches(receiver, workerClient);
+// Mount `receiver.handle` (`(request: Request) => Promise<Response>`) on a POST route, or as a Worker's `fetch`.
+```
+
+Every delivery carries `X-Wolfstar-Event-Id` (stable across retries), `X-Wolfstar-Attempt`,
+`X-Wolfstar-Timestamp` and an HMAC-SHA256 `X-Wolfstar-Signature`. The receiver answers 405 for a method other than
+POST, 413 for a body over `maxBodySize`, 401 for a bad signature or a timestamp outside `tolerance`, and 400 for a
+malformed body. Listeners only run for a verified delivery.
+
+|                 | Redis Streams                                    | HTTP                                                                     |
+| --------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| Persistence     | The stream, until trimmed                        | None: a delivery that fails every retry is lost                          |
+| Consumer groups | Yes                                              | No: one URL, the platform balances load                                  |
+| Delivery        | At least once, redelivered until `maxDeliveries` | At least once, up to `retries`                                           |
+| Ordering        | One consumer replays in order                    | Only with `concurrency: 1` and no failure                                |
+| Dead letters    | `deadLetterStream`                               | `onError` on the producer                                                |
+| Shared cache    | Workers share the producer's cache               | None: relations resolve from the receiver's own cache, `old` still works |
+
+Listeners must be idempotent. `dedupe` drops a repeated event ID, but only within one isolate's memory. Keep
+using Redis Streams when you need persistence or consumer groups. Existing broker users are not affected.
+
 ### `BrokerListener` piece
 
 Like `EventGatewayListener` in `@wolfstar/plugin-gateway`, a `BrokerListener` piece typed by event
