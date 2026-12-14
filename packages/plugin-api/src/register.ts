@@ -5,6 +5,7 @@ import {
   postListen,
   type ClientOptions,
 } from "@wolfstar/http-framework";
+import * as framework from "@wolfstar/http-framework";
 import "./index";
 import { connectApi, installApi } from "./hooks";
 
@@ -28,8 +29,16 @@ export class Api extends Plugin {
   }
 }
 
-Client.plugins.registerPostInitializationHook(
-  Api[postInitialization],
-  "WolfStar-Api-PostInitialization",
-);
-Client.plugins.registerPostListenHook(Api[postListen], "WolfStar-Api-PostListen");
+// Object plugins exist since @wolfstar/http-framework 6.1.0, while the peer range still accepts older versions,
+// where only the hook registration methods are available.
+if ("definePlugin" in framework) {
+  Client.use({
+    name: "WolfStar-Api",
+    postInitialization: (client, options) => Api[postInitialization].call(client, options),
+    postListen: (client, options) => Api[postListen].call(client, options),
+  });
+} else {
+  Client.plugins
+    .registerPostInitializationHook(Api[postInitialization], "WolfStar-Api-PostInitialization")
+    .registerPostListenHook(Api[postListen], "WolfStar-Api-PostListen");
+}

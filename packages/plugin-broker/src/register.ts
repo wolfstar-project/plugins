@@ -5,6 +5,7 @@ import {
   preGenericsInitialization,
   type ClientOptions,
 } from "@wolfstar/http-framework";
+import * as framework from "@wolfstar/http-framework";
 import type { Awaitable } from "@wolfstar/plugin-cache";
 import "./augmentations.js";
 import "./index.js";
@@ -37,9 +38,20 @@ export class BrokerPlugin extends Plugin {
   }
 }
 
-Client.plugins
-  .registerPreGenericsInitializationHook(
-    BrokerPlugin[preGenericsInitialization],
-    "WolfStar-Broker-PreGenericsInitialization",
-  )
-  .registerPostListenHook(BrokerPlugin[postListen], "WolfStar-Broker-PostListen");
+// Object plugins exist since @wolfstar/http-framework 6.1.0, while the peer range still accepts older versions,
+// where only the hook registration methods are available.
+if ("definePlugin" in framework) {
+  Client.use({
+    name: "WolfStar-Broker",
+    preGenericsInitialization: (client, options) =>
+      BrokerPlugin[preGenericsInitialization].call(client, options),
+    postListen: (client) => BrokerPlugin[postListen].call(client),
+  });
+} else {
+  Client.plugins
+    .registerPreGenericsInitializationHook(
+      BrokerPlugin[preGenericsInitialization],
+      "WolfStar-Broker-PreGenericsInitialization",
+    )
+    .registerPostListenHook(BrokerPlugin[postListen], "WolfStar-Broker-PostListen");
+}

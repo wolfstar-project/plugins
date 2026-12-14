@@ -13,6 +13,12 @@
   },
   "overrides": [
     {
+      "files": ["packages/*/tests/**/*.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    {
       "files": ["packages/plugin-gateway/src/structures/**/*.ts"],
       "rules": {
         "typescript/no-unsafe-declaration-merging": "off"
@@ -26,6 +32,8 @@
           {
             "allow": [
               "_add",
+              "_countInGuild",
+              "_inCategory",
               "_build",
               "_construct",
               "_findDM",
