@@ -294,7 +294,7 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1
       tldts:
-        specifier: ^7.6.6
+        specifier: ^7.6.7
         version: 7.6.8
       undici:
         specifier: ^8.14.1
@@ -418,7 +418,7 @@ importers:
         specifier: ^0.38.62
         version: 0.38.63
       i18next:
-        specifier: ^27.2.11
+        specifier: ^27.2.12
         version: 27.2.12(typescript@7.0.2)
     devDependencies:
       '@wolfstar/http-framework':
