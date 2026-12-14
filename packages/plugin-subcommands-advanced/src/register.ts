@@ -1,4 +1,5 @@
 import { Client, Plugin, postInitialization, type ClientOptions } from "@wolfstar/http-framework";
+import * as framework from "@wolfstar/http-framework";
 import "./index.js";
 import { installSubcommandsStrategy } from "./hooks.js";
 
@@ -18,7 +19,17 @@ export class SubcommandsAdvancedPlugin extends Plugin {
   }
 }
 
-Client.plugins.registerPostInitializationHook(
-  SubcommandsAdvancedPlugin[postInitialization]!,
-  "WolfStar-SubcommandsAdvanced-PostInitialization",
-);
+// Object plugins exist since @wolfstar/http-framework 6.1.0, while the peer range still accepts older versions,
+// where only the hook registration methods are available.
+if ("definePlugin" in framework) {
+  Client.use({
+    name: "WolfStar-SubcommandsAdvanced",
+    postInitialization: (client, options) =>
+      SubcommandsAdvancedPlugin[postInitialization]!.call(client, options),
+  });
+} else {
+  Client.plugins.registerPostInitializationHook(
+    SubcommandsAdvancedPlugin[postInitialization]!,
+    "WolfStar-SubcommandsAdvanced-PostInitialization",
+  );
+}

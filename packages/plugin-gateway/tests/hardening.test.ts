@@ -355,12 +355,12 @@ describe("READY reconciliation", () => {
     const cachedOnDispatch: unknown[] = [];
     const raws: GatewayDispatchPayload[] = [];
     const order: string[] = [];
-    client.on("raw", (payload) => void raws.push(payload));
-    client.on("dispatch", (payload, shardId, state) => {
-      if (payload.t !== GatewayDispatchEvents.GuildDelete) return;
+    client.on("raw", (raw) => void raws.push(raw));
+    client.on("dispatch", (dispatched, shardId, state) => {
+      if (dispatched.t !== GatewayDispatchEvents.GuildDelete) return;
       order.push("dispatch");
-      deletes.push({ payload, shardId, state });
-      cachedOnDispatch.push(client.cache!.guilds!.get(payload.d.id));
+      deletes.push({ payload: dispatched, shardId, state });
+      cachedOnDispatch.push(client.cache!.guilds!.get(dispatched.d.id));
     });
     client.on("guildDelete", () => void order.push("guildDelete"));
 

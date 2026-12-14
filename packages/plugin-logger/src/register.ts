@@ -4,6 +4,7 @@ import {
   preGenericsInitialization,
   type ClientOptions,
 } from "@wolfstar/http-framework";
+import * as framework from "@wolfstar/http-framework";
 import "./index";
 import { installLogger } from "./hooks";
 
@@ -26,7 +27,17 @@ export class LoggerPlugin extends Plugin {
   }
 }
 
-Client.plugins.registerPreGenericsInitializationHook(
-  LoggerPlugin[preGenericsInitialization],
-  "WolfStar-Logger-PreGenericsInitialization",
-);
+// Object plugins exist since @wolfstar/http-framework 6.1.0, while the peer range still accepts older versions,
+// where only the hook registration methods are available.
+if ("definePlugin" in framework) {
+  Client.use({
+    name: "WolfStar-Logger",
+    preGenericsInitialization: (client, options) =>
+      LoggerPlugin[preGenericsInitialization].call(client, options),
+  });
+} else {
+  Client.plugins.registerPreGenericsInitializationHook(
+    LoggerPlugin[preGenericsInitialization],
+    "WolfStar-Logger-PreGenericsInitialization",
+  );
+}

@@ -4,6 +4,13 @@ import "./index";
 import { initI18n, installI18n, watchLanguages } from "./hooks";
 import type { InternationalizationOptions } from "./lib/types";
 
+// Without any options the handler falls back to its own defaults, so only build an object when there is one. Kit's
+// `defineModule` calls `setup` with `{}` rather than `undefined` when no options are given, so an empty object
+// counts as "no options" too.
+function isEmpty(value: InternationalizationOptions | undefined): boolean {
+  return !value || Object.keys(value).length === 0;
+}
+
 /**
  * The i18next plugin: installs the `InternationalizationHandler` on `container.i18n`, loads the languages before the
  * stores, and watches the languages directory when HMR is enabled.
@@ -24,8 +31,6 @@ export default definePlugin((pluginOptions?: InternationalizationOptions) => {
   // Without any options the handler falls back to its own defaults, so only build an object when there is one. Kit's
   // `defineModule` calls `setup` with `{}` rather than `undefined` when no options are given, so an empty object
   // counts as "no options" too.
-  const isEmpty = (value: InternationalizationOptions | undefined) =>
-    !value || Object.keys(value).length === 0;
   const merged = (options: ClientOptions): ClientOptions => ({
     ...options,
     i18n:
