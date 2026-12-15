@@ -45,6 +45,7 @@ jobs:
             plugin-api
             plugin-broker
             plugin-i18next
+            plugin-linked-roles
             plugin-logger
             plugin-gateway
             plugin-cache
