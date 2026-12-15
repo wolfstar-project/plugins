@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-linked-roles",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Plugin for @wolfstar/http-framework to publish Discord Linked Roles metadata and verify users over OAuth2",
   "keywords": [
     "discord",
