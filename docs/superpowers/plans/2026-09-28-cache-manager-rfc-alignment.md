@@ -22,13 +22,13 @@
 
 ## Spec deviations (decided while reading the code)
 
-- **`action.before()` is kept.** It reads the previous state *before* the write with relations hydrated, and diffs lists (emojis/stickers); rebuilding ~30 handlers from `results.existing` is a large regression risk for a perf-only gain. `applyCacheOperations` still returns `CacheOperationResult[]` (useful to `attachCacheToGateway` users), and handlers skip their read when the entity has no store (the manager read short-circuits).
+- **`action.before()` is kept.** It reads the previous state _before_ the write with relations hydrated, and diffs lists (emojis/stickers); rebuilding ~30 handlers from `results.existing` is a large regression risk for a perf-only gain. `applyCacheOperations` still returns `CacheOperationResult[]` (useful to `attachCacheToGateway` users), and handlers skip their read when the entity has no store (the manager read short-circuits).
 - **`makeCache(entity)` does not receive the manager.** Stores are resolved once at client construction so dispatch writes and managers share the same (policy-wrapped) store; many entities (emojis, bans, stickers…) have no root manager.
 - **No one-time `debug` for skipped guild reconciliation**: the base client has no debug event; it is documented instead.
 
 ## Review Focus
 
-- A policy `filter` rejecting an *update* of an already-cached entry → the stale entry must be deleted, not kept.
+- A policy `filter` rejecting an _update_ of an already-cached entry → the stale entry must be deleted, not kept.
 - A store present but not iterable (custom user store) on `GUILD_DELETE` / `listCached` → no crash in dispatch (skip scan), explicit `TypeError` in `listCached`.
 - Memory TTL entry read after expiry via `has` / `getSize` / `keys` → treated as absent everywhere, not only in `get`.
 - A throwing store with `cacheErrors: "miss"` on `fetch` → REST fallback + `cacheError` event, never an unhandled rejection on the sync path.
@@ -39,21 +39,34 @@
 ### Task 1: plugin-cache types, policy and factory
 
 **Files:**
+
 - Modify: `packages/plugin-cache/src/lib/types.ts`
 - Create: `packages/plugin-cache/src/lib/policy.ts`
 - Modify: `packages/plugin-cache/src/index.ts`
 - Test: `packages/plugin-cache/tests/policy.test.ts`
 
 **Interfaces — Produces:**
+
 ```ts
-export interface CacheSetOptions { ttl?: number | null }
-export interface CacheUpsertOptions extends CacheSetOptions { overwrite?: boolean }
-export interface CacheUpsertResult<Raw> { existing?: Raw; added: Raw }
+export interface CacheSetOptions {
+  ttl?: number | null;
+}
+export interface CacheUpsertOptions extends CacheSetOptions {
+  overwrite?: boolean;
+}
+export interface CacheUpsertResult<Raw> {
+  existing?: Raw;
+  added: Raw;
+}
 export interface EntityCache<Raw> {
   readonly synchronous?: boolean;
   get(key: string): Awaitable<Raw | undefined>;
   set(key: string, value: Raw, options?: CacheSetOptions): Awaitable<void>;
-  upsert(key: string, data: Partial<Raw>, options?: CacheUpsertOptions): Awaitable<CacheUpsertResult<Raw>>;
+  upsert(
+    key: string,
+    data: Partial<Raw>,
+    options?: CacheUpsertOptions,
+  ): Awaitable<CacheUpsertResult<Raw>>;
   has(key: string): Awaitable<boolean>;
   delete(key: string): Awaitable<boolean>;
   clear(): Awaitable<void>;
@@ -61,15 +74,26 @@ export interface EntityCache<Raw> {
   deleteGuild?(guildId: string): Awaitable<number | null>;
 }
 export interface IterableEntityCache<Raw> extends EntityCache<Raw> {
-  keys(): Awaitable<string[]>; values(): Awaitable<Raw[]>; entries(): Awaitable<[key: string, value: Raw][]>;
+  keys(): Awaitable<string[]>;
+  values(): Awaitable<Raw[]>;
+  entries(): Awaitable<[key: string, value: Raw][]>;
 }
 export function isIterableCache<Raw>(cache: EntityCache<Raw>): cache is IterableEntityCache<Raw>;
 export type CacheEntities = { readonly [N in CacheEntityName]?: EntityCache<CacheEntityTypes[N]> };
-export interface CachePolicy<Raw> { filter?(value: Raw, key: string): boolean; ttl?(value: Raw, key: string): number | null }
+export interface CachePolicy<Raw> {
+  filter?(value: Raw, key: string): boolean;
+  ttl?(value: Raw, key: string): number | null;
+}
 export type CachePolicies = { [N in CacheEntityName]?: CachePolicy<CacheEntityTypes[N]> };
 export type CacheFactory = (entity: CacheEntityName) => EntityCache<any> | null | undefined;
-export interface CreateCacheOptions { makeCache: CacheFactory; policies?: CachePolicies }
-export function withPolicy<Raw>(cache: EntityCache<Raw>, policy: CachePolicy<Raw>): EntityCache<Raw>;
+export interface CreateCacheOptions {
+  makeCache: CacheFactory;
+  policies?: CachePolicies;
+}
+export function withPolicy<Raw>(
+  cache: EntityCache<Raw>,
+  policy: CachePolicy<Raw>,
+): EntityCache<Raw>;
 export function createCache(options: CreateCacheOptions): Cache;
 ```
 
@@ -84,6 +108,7 @@ export function createCache(options: CreateCacheOptions): Cache;
 **Files:** Modify `packages/plugin-cache/src/lib/memory.ts`; Test `packages/plugin-cache/tests/memory.test.ts`.
 
 **Interfaces — Produces:**
+
 ```ts
 new MemoryEntityCache<Raw>(maxSize?: number, options?: { ttl?: number | null; sweepInterval?: number | null })
 MemoryEntityCache#upsert(key, data, options?): CacheUpsertResult<Raw>
@@ -122,6 +147,7 @@ createInMemoryCache(options?): Cache  // InMemoryCache type becomes Partial
 **Files:** Modify `packages/plugin-cache/src/lib/operations.ts`, `lib/gateway.ts`, `index.ts`; Test `packages/plugin-cache/tests/operations.test.ts`.
 
 **Interfaces — Produces:**
+
 ```ts
 export interface CacheOperationResult { entity: CacheEntityName; key: string; type: "upsert" | "update" | "delete"; existing?: unknown; added?: unknown }
 applyCacheOperations(cache: Cache, operations): Promise<CacheOperationResult[]>
@@ -139,6 +165,7 @@ applyGatewayDispatch(cache: Cache, payload, context?): Promise<CacheOperationRes
 **Files:** Modify `packages/plugin-gateway/src/GatewayClient.ts`, `src/util/events.ts`, every `client.cache?.<entity>.` access (`ChannelManager.ts`, `GuildMemberManager.ts`, `UserManager.ts`, `PermissionOverwriteManager.ts`, `Guild.ts`, `dispatch.ts`) to `client.cache?.<entity>?.`; Test `packages/plugin-gateway/tests/cache-control.test.ts`.
 
 **Interfaces — Produces:**
+
 ```ts
 GatewayClientOptions.makeCache?: CacheFactory;
 GatewayClientOptions.policies?: CachePolicies;
