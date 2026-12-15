@@ -1,5 +1,15 @@
 # @wolfstar/plugin-gateway
 
+## 0.17.4
+
+### Patch Changes
+
+- [#328](https://github.com/wolfstar-project/plugins/pull/328) [`271985c`](https://github.com/wolfstar-project/plugins/commit/271985ca95ad93326a4d9b6b7dadecab82f9616e) - Fix component accessor types with current Discord API definitions.
+
+- [#329](https://github.com/wolfstar-project/plugins/pull/329) [`9025e2c`](https://github.com/wolfstar-project/plugins/commit/9025e2cd3e8274775caf8f99bf173758e9294553) - Update non-major dependencies.
+- Updated dependencies [[`9025e2c`](https://github.com/wolfstar-project/plugins/commit/9025e2cd3e8274775caf8f99bf173758e9294553)]:
+  - @wolfstar/plugin-cache@0.9.4
+
 ## 0.17.3
 
 ### Patch Changes

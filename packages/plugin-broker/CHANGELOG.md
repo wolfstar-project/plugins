@@ -1,5 +1,19 @@
 # @wolfstar/plugin-broker
 
+## 0.10.0
+
+### Minor Changes
+
+- [#335](https://github.com/wolfstar-project/plugins/pull/335) [`72750fd`](https://github.com/wolfstar-project/plugins/commit/72750fd46aab911e37c2910c6af9f33637988f4c) - Add the `@wolfstar/plugin-broker/http` entrypoint: `createHttpBroker` delivers events to a signed HTTP endpoint with bounded retries and stable event IDs, and `createHttpReceiver` verifies and handles them, so a bot without a shared Redis can replay the dispatches of a `GatewayClient`. `replayGatewayDispatches` now accepts any source with `on` and `off`, not only a `BrokerConsumer`.
+
+### Patch Changes
+
+- [#329](https://github.com/wolfstar-project/plugins/pull/329) [`9025e2c`](https://github.com/wolfstar-project/plugins/commit/9025e2cd3e8274775caf8f99bf173758e9294553) - Update non-major dependencies.
+
+- [#332](https://github.com/wolfstar-project/plugins/pull/332) [`84c2eb7`](https://github.com/wolfstar-project/plugins/commit/84c2eb7da487b7266ff3624325a14c77319d0e08) - Register the `./register` entrypoints as object plugins, so `@wolfstar/http-framework` 6.1.0 and later no longer warns with `HTTP_FRAMEWORK_LEGACY_PLUGIN`. Older versions keep using the hook registration methods. Thanks [@lorypelli](https://github.com/lorypelli)!
+- Updated dependencies [[`9025e2c`](https://github.com/wolfstar-project/plugins/commit/9025e2cd3e8274775caf8f99bf173758e9294553)]:
+  - @wolfstar/plugin-cache@0.9.4
+
 ## 0.9.2
 
 ### Patch Changes

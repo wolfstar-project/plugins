@@ -1,5 +1,11 @@
 # @wolfstar/plugin-scheduled-tasks
 
+## 0.5.3
+
+### Patch Changes
+
+- [#329](https://github.com/wolfstar-project/plugins/pull/329) [`9025e2c`](https://github.com/wolfstar-project/plugins/commit/9025e2cd3e8274775caf8f99bf173758e9294553) - Update non-major dependencies.
+
 ## 0.5.2
 
 ### Patch Changes
