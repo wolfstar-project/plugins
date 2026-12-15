@@ -44,6 +44,7 @@ jobs:
           scopes: |
             plugin-api
             plugin-broker
+            plugin-command-data
             plugin-i18next
             plugin-logger
             plugin-gateway

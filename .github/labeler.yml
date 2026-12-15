@@ -18,6 +18,11 @@ packages:plugin-gateway:
       - any-glob-to-any-file:
           - packages/plugin-gateway/*
           - packages/plugin-gateway/**/*
+packages:plugin-command-data:
+  - changed-files:
+      - any-glob-to-any-file:
+          - packages/plugin-command-data/*
+          - packages/plugin-command-data/**/*
 packages:plugin-i18next:
   - changed-files:
       - any-glob-to-any-file:
