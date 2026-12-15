@@ -12,6 +12,11 @@ interface Manifest {
   devDependencies?: Record<string, string>;
 }
 
+const rootModulePackages = new Set([
+  "@wolfstar/plugin-linked-roles",
+  "@wolfstar/plugin-scheduled-tasks",
+]);
+
 const entries = readdirSync(packagesDirectory, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .flatMap((entry) => {
@@ -19,8 +24,8 @@ const entries = readdirSync(packagesDirectory, { withFileTypes: true })
     if (!existsSync(`${directory}/src/module.ts`)) return [];
 
     const manifest = JSON.parse(readFileSync(`${directory}/package.json`, "utf8")) as Manifest;
-    // Its module is exported from the root, so it has no `./module` subpath.
-    if (manifest.name === "@wolfstar/plugin-scheduled-tasks") return [];
+    // Their module is exported from the root, so they have no `./module` subpath.
+    if (rootModulePackages.has(manifest.name)) return [];
 
     return [
       {

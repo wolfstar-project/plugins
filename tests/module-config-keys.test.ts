@@ -6,6 +6,7 @@ import brokerModule from "../packages/plugin-broker/src/module";
 import cacheModule from "../packages/plugin-cache/src/module";
 import gatewayModule from "../packages/plugin-gateway/src/module";
 import i18nextModule from "../packages/plugin-i18next/src/module";
+import { linkedRolesModule } from "../packages/plugin-linked-roles/src/module";
 import loggerModule from "../packages/plugin-logger/src/module";
 import openTelemetryModule from "../packages/plugin-opentelemetry/src/module";
 import { scheduledTasksModule } from "../packages/plugin-scheduled-tasks/src/module";
@@ -20,6 +21,7 @@ const modules: [name: string, key: string, module: StarsModule<any>][] = [
   ["@wolfstar/plugin-cache", "cache", cacheModule],
   ["@wolfstar/plugin-gateway", "gateway", gatewayModule],
   ["@wolfstar/plugin-i18next", "i18n", i18nextModule],
+  ["@wolfstar/plugin-linked-roles", "linkedRoles", linkedRolesModule],
   ["@wolfstar/plugin-logger", "logger", loggerModule],
   ["@wolfstar/plugin-opentelemetry", "opentelemetry", openTelemetryModule],
   ["@wolfstar/plugin-scheduled-tasks", "scheduledTasks", scheduledTasksModule],
@@ -84,6 +86,12 @@ describe("module config keys", () => {
       module: i18nextModule,
       plugin: "@wolfstar/plugin-i18next/plugin",
       options: { defaultLanguageDirectory: "./languages" },
+    },
+    {
+      key: "linkedRoles",
+      module: linkedRolesModule,
+      plugin: "@wolfstar/plugin-linked-roles/plugin",
+      options: { baseUrl: "https://bot.example.com/api", metadata: [] },
     },
     {
       key: "logger",

@@ -27,6 +27,9 @@
 - name: packages:plugin-gateway
   color: "1d76db"
   description: Changes in plugin-gateway
+- name: packages:plugin-linked-roles
+  color: "1d76db"
+  description: Changes in plugin-linked-roles
 - name: packages:plugin-opentelemetry
   color: "1d76db"
   description: Changes in plugin-opentelemetry

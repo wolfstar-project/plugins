@@ -45,7 +45,7 @@ reading another cache. The goal is that code written against discord.js keeps wo
    in `util/reactions.ts`: when the emoji is already there with `me: true`, nothing changes (the route is idempotent);
    when it is there with `me: false`, `count` and `count_details.normal` go up by one and `me` becomes `true`;
    otherwise a new entry `{ count: 1, count_details: { normal: 1, burst: 0 }, me: true, me_burst: false,
-burst_colors: [], emoji }` is appended;
+   burst_colors: [], emoji }` is appended;
 3. patches this message with `kPatch({ reactions })` and the cached entry with
    `client.messages._patchCached(key, …)` using the same helper, so that a cached instance other than `this` follows
    (with `CollectionCache` they are usually the same object; the helper being idempotent on `me: true` makes the
