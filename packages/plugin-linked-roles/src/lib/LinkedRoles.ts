@@ -14,6 +14,8 @@ import { MetadataType, type LooseMetadataChecker, type MetadataDefinition } from
 export const SCOPES = "identify role_connections.write";
 
 export const MAX_METADATA_DEFINITIONS = 5;
+const MAX_PLATFORM_NAME_LENGTH = 50;
+const ISO_8601 = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 const KEY_PATTERN = /^[a-z0-9_]{1,50}$/;
 
 export type LinkedRolesErrorCode =
@@ -76,6 +78,10 @@ export class LinkedRoles {
 
   public constructor(options: ResolvedLinkedRolesOptions) {
     this.#options = options;
+    if (!Number.isFinite(options.stateTtl) || options.stateTtl <= 0) {
+      throw new RangeError("The linked roles stateTtl must be a positive number of milliseconds");
+    }
+
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.metadata = normalizeMetadata(options.metadata);
     this.#state = new StateSigner(options.stateSecret, options.stateTtl);
@@ -182,7 +188,7 @@ export class LinkedRoles {
     const user = await getCurrentUser(accessToken);
 
     const connection: RoleConnection = {
-      platform_name: this.#options.platformName,
+      platform_name: this.#options.platformName.slice(0, MAX_PLATFORM_NAME_LENGTH),
       platform_username: user.username,
       metadata: await this.#resolveMetadata(user.id),
     };
@@ -230,7 +236,7 @@ function isValidValue(type: MetadataType, value: unknown): value is string | num
       return typeof value === "boolean";
     case MetadataType.DatetimeLessThanOrEqual:
     case MetadataType.DatetimeGreaterThanOrEqual:
-      return typeof value === "string" && !Number.isNaN(Date.parse(value));
+      return typeof value === "string" && ISO_8601.test(value) && !Number.isNaN(Date.parse(value));
     default:
       return typeof value === "number" && Number.isSafeInteger(value);
   }

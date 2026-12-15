@@ -249,6 +249,7 @@ describe("callback route", () => {
     ["an integer that is a string", { level: () => "12" }],
     ["an unsafe integer", { level: () => Number.MAX_SAFE_INTEGER + 2 }],
     ["a datetime that is not a date", { since: () => "yesterday" }],
+    ["a datetime that is not ISO 8601", { since: () => "Jan 1 2020" }],
   ])("GIVEN %s THEN the callback fails", async (_name, override) => {
     const calls = mockDiscord();
     await start(
@@ -344,5 +345,17 @@ describe("deploy route", () => {
 
     expect(response.status).toBe(401);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("platform name", () => {
+  test("GIVEN a name over 50 characters THEN it is cut to Discord's limit", async () => {
+    const calls = mockDiscord();
+    await start(createLinkedRoles({ platformName: "p".repeat(80) }));
+    const { state, cookie } = await beginFlow(harness);
+
+    await callback({ code: "oauth-code", state }, cookie);
+
+    expect(JSON.parse(calls.at(-1)!.body).platform_name.length).toBe(50);
   });
 });

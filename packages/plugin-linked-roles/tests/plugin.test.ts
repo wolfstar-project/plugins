@@ -135,6 +135,16 @@ describe("linkedRoles", () => {
     );
   });
 
+  test("GIVEN a deploy secret that is too short THEN the client refuses to start", () => {
+    expect(() => createClient({ deploySecret: "short" })).toThrow(
+      /deploySecret must be at least 32/,
+    );
+  });
+
+  test("GIVEN a state TTL that is not positive THEN the client refuses to start", () => {
+    expect(() => createClient({ stateTtl: 0 })).toThrow(/stateTtl/);
+  });
+
   test("GIVEN long names THEN they are cut to Discord's limits", () => {
     createClient({
       metadata: [{ key: "a", name: "n".repeat(150), description: "d".repeat(300), type: 7 }],

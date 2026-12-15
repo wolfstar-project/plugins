@@ -36,7 +36,7 @@ export interface LinkedRolesSettings {
    */
   stateTtl?: number;
   /**
-   * Registers `POST /linked-roles/deploy`, which publishes the metadata fields for a caller sending this secret as a
+   * At least 32 characters. Registers `POST /linked-roles/deploy`, which publishes the metadata fields for a caller sending this secret as a
    * bearer token. Without it there is no such route; `container.linkedRoles.deploy()` is always available.
    *
    * @default process.env.LINKED_ROLES_DEPLOY_SECRET
@@ -119,6 +119,13 @@ const plugin = definePlugin((pluginOptions: LinkedRolesPluginOptions) => ({
       );
     }
 
+    const deploySecret = options.deploySecret ?? process.env.LINKED_ROLES_DEPLOY_SECRET;
+    if (deploySecret && deploySecret.length < MIN_STATE_SECRET_LENGTH) {
+      throw new TypeError(
+        `The linked roles deploySecret must be at least ${MIN_STATE_SECRET_LENGTH} characters long`,
+      );
+    }
+
     container.linkedRoles = new LinkedRoles({
       baseUrl: required(
         "baseUrl",
@@ -135,7 +142,7 @@ const plugin = definePlugin((pluginOptions: LinkedRolesPluginOptions) => ({
       metadata: options.metadata ?? [],
       checkers: options.checkers,
       platformName: options.platformName ?? "Linked Roles",
-      deploySecret: options.deploySecret ?? process.env.LINKED_ROLES_DEPLOY_SECRET,
+      deploySecret,
       applicationId: () => options.applicationId ?? client.id,
       botToken: () => options.botToken ?? clientOptions.discordToken ?? process.env.DISCORD_TOKEN,
     });

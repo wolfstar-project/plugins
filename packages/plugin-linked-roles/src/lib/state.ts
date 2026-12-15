@@ -4,6 +4,9 @@ export type StateFailure = "missing" | "malformed" | "mismatch" | "forged" | "ex
 
 export type StateResult = { ok: true } | { ok: false; reason: StateFailure };
 
+// Bounds the memory a client can make the replay protection hold by starting verifications in a loop.
+const MAX_CONSUMED = 10_000;
+
 function sign(secret: string, payload: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
@@ -73,9 +76,14 @@ export class StateSigner {
     return { ok: true };
   }
 
+  /**
+   * Every entry lives for the same TTL, so the map is ordered by expiry: pruning stops at the first live entry, and
+   * the oldest entries make room when the map is full.
+   */
   #prune(now: number): void {
     for (const [nonce, expiresAt] of this.#consumed) {
-      if (expiresAt < now) this.#consumed.delete(nonce);
+      if (expiresAt >= now && this.#consumed.size < MAX_CONSUMED) break;
+      this.#consumed.delete(nonce);
     }
   }
 }

@@ -16,7 +16,11 @@ export class LinkedRolesVerifyRoute extends Route {
 
     response.setHeader(
       "Set-Cookie",
-      stateCookie(state, linkedRoles.stateTtl / 1000, linkedRoles.baseUrl.startsWith("https:")),
+      stateCookie(
+        state,
+        Math.ceil(linkedRoles.stateTtl / 1000),
+        linkedRoles.baseUrl.startsWith("https:"),
+      ),
     );
     response.setHeader("Cache-Control", "no-store");
     response.status(302).setHeader("Location", url);

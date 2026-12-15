@@ -12,6 +12,10 @@ export function respondWithError(response: Route.Response, error: unknown): void
     container.logger.warn(
       `[plugin-linked-roles] Callback refused: ${error.code}${error.reason ? ` (${error.reason})` : ""}`,
     );
+    // A checker is the bot's own code: its message helps to debug it and holds no token of this plugin.
+    if (error.cause instanceof Error) {
+      container.logger.warn(`[plugin-linked-roles] Checker error: ${error.cause.message}`);
+    }
     if (error.status >= 500) response.error(error.status, "Could not update the linked role");
     else response.error(error.status, "The verification could not be completed");
     return;

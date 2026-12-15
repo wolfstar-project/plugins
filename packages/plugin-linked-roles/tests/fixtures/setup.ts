@@ -19,7 +19,7 @@ const realFetch = globalThis.fetch;
 export const secrets = {
   clientSecret: "client-secret-value",
   stateSecret: "s".repeat(40),
-  deploySecret: "deploy-secret-value",
+  deploySecret: "d".repeat(40),
   botToken: "bot-token-value",
 };
 
@@ -46,7 +46,11 @@ export const defaultCheckers: Record<string, LooseMetadataChecker> = {
 };
 
 export function createLinkedRoles(
-  overrides: { checkers?: Record<string, LooseMetadataChecker>; deploySecret?: string } = {},
+  overrides: {
+    checkers?: Record<string, LooseMetadataChecker>;
+    deploySecret?: string;
+    platformName?: string;
+  } = {},
 ) {
   return new LinkedRoles({
     baseUrl: "https://bot.example.com/api/",
@@ -55,7 +59,7 @@ export function createLinkedRoles(
     stateTtl: 10 * 60 * 1000,
     metadata,
     checkers: overrides.checkers ?? defaultCheckers,
-    platformName: "Linked Roles",
+    platformName: overrides.platformName ?? "Linked Roles",
     deploySecret: overrides.deploySecret,
     applicationId: () => "123456789012345678",
     botToken: () => secrets.botToken,

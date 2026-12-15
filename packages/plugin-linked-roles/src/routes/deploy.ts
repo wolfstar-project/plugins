@@ -13,7 +13,7 @@ function digest(value: string): Buffer {
  */
 export class LinkedRolesDeployRoute extends Route {
   public constructor(context: Route.LoaderContext) {
-    super(context, { route: "/linked-roles/deploy", methods: ["POST"] });
+    super(context, { route: "/linked-roles/deploy", methods: ["POST"], maximumBodyLength: 1024 });
   }
 
   public async run(request: Route.Request, response: Route.Response): Promise<void> {
