@@ -214,13 +214,3 @@ describe("module", () => {
     expect(typeof version).toBe("string");
   });
 });
-
-describe("register", () => {
-  test("GIVEN the register entrypoint THEN it registers no plugin hook", async () => {
-    const before = Client.plugins.registry.size;
-
-    await import("../src/register.js");
-
-    expect(Client.plugins.registry.size).toBe(before);
-  });
-});

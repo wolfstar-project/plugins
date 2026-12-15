@@ -61,5 +61,6 @@ A persistent state or token store, refresh tokens, and a gateway or `plugin-cach
 
 ## Activation
 
-`index.ts` exports the module as the default export (like `plugin-scheduled-tasks`), `./plugin` is the factory, and
-`./register` is a no-op.
+`index.ts` exports the module as the default export (like `plugin-scheduled-tasks`), and `./plugin` is the factory.
+There is no `./register`: the package only supports `@wolfstar/http-framework` 6.1 and later (6 and 7), which have
+`definePlugin`, so the legacy `Client.plugins.register*Hook` path is not needed.

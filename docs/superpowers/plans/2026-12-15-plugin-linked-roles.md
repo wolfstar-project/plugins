@@ -12,7 +12,7 @@ against the base branch).
 - [x] `lib/discord.ts`: token exchange, `GET /oauth2/@me`, role connection `PUT`, metadata schema `PUT`.
 - [x] `lib/LinkedRoles.ts`: `deploy()`, `createAuthorizeUrl()`, `handleCallback()`.
 - [x] `routes/`: verify, callback, optional deploy.
-- [x] `plugin.ts`, `module.ts`, `register.ts`, `index.ts`.
+- [x] `plugin.ts`, `module.ts`, `index.ts`.
 - [x] Tests with `fetch` mocked and an in-process HTTP harness: the full flow, every state rejection with zero Discord
       calls, missing `code`, Discord errors, checker failures, no secret in the logs, and a type-level test.
 - [x] Wiring: root `typecheck` script, `knip.json`, `vitest.config.ts` alias for `plugin-api`, `labels.yml`,
