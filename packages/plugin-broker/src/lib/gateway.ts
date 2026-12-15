@@ -1,5 +1,4 @@
 import { container } from "@wolfstar/http-framework";
-import type { BrokerConsumer } from "../BrokerConsumer.js";
 import type { Broker, BrokerPublishOptions } from "./broker.js";
 import type { BrokerMessage } from "./types.js";
 
@@ -155,6 +154,15 @@ export interface GatewayReplayTargetLike {
   reviveDispatchState(type: string, state: unknown, data: unknown): Promise<unknown>;
 }
 
+/**
+ * The subset of a {@link BrokerConsumer} (or an HTTP receiver) {@link replayGatewayDispatches} relies on: it calls the
+ * listeners with the payload and the {@link BrokerMessage}, and waits for them before it acknowledges the delivery.
+ */
+export interface GatewayDispatchSourceLike {
+  on(event: string, listener: (...args: readonly unknown[]) => unknown): unknown;
+  off(event: string, listener: (...args: readonly unknown[]) => unknown): unknown;
+}
+
 export interface ReplayGatewayDispatchesOptions {
   /**
    * The dispatch types to replay, e.g. `[GatewayDispatchEvents.MessageUpdate]`.
@@ -202,7 +210,7 @@ export interface ReplayGatewayDispatchesOptions {
  * @returns A function to stop replaying.
  */
 export function replayGatewayDispatches(
-  consumer: Pick<BrokerConsumer, "on" | "off">,
+  consumer: GatewayDispatchSourceLike,
   client: GatewayReplayTargetLike,
   options: ReplayGatewayDispatchesOptions = {},
 ): () => void {

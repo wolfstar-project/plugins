@@ -14,6 +14,7 @@ export {
   type ForwardGatewayDispatchesOptions,
   type GatewayDispatchEmitterLike,
   type GatewayDispatchListener,
+  type GatewayDispatchSourceLike,
   type GatewayReplayTargetLike,
   type GatewayDispatchLike,
 } from "./lib/gateway.js";
