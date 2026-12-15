@@ -4,8 +4,8 @@ import { createTsdownOptions } from "../../scripts/tsdown.config";
 
 export default defineConfig(
   createTsdownOptions({
-    attwEntrypoints: [".", "./plugin"],
-    entry: ["src/index.ts", "src/plugin.ts"],
+    attwEntrypoints: [".", "./plugin", "./register"],
+    entry: ["src/index.ts", "src/plugin.ts", "src/register.ts"],
     plugins: [VersionInjector()],
   }),
 );

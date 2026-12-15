@@ -41,6 +41,12 @@
         "types": "./dist/esm/plugin.d.ts",
         "default": "./dist/esm/plugin.js"
       }
+    },
+    "./register": {
+      "import": {
+        "types": "./dist/esm/register.d.ts",
+        "default": "./dist/esm/register.js"
+      }
     }
   },
   "publishConfig": {
