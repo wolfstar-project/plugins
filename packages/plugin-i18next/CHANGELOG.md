@@ -1,5 +1,15 @@
 # @wolfstar/plugin-i18next
 
+## 5.0.0
+
+### Major Changes
+
+- [#339](https://github.com/wolfstar-project/plugins/pull/339) [`34c9913`](https://github.com/wolfstar-project/plugins/commit/34c991389267f4b4a65849876b4c7df1e0abb22c) - Remove the legacy `./register` entrypoint and its `Plugin` class. Activate the plugin through `./module` in `modules` of `stars.config`, or pass the `./plugin` factory to `plugins` or `Client.use`.
+
+  The `@wolfstar/http-framework` peer range is now `^6.1.0 || ^7.0.0`. Framework 3 and 5 are no longer supported.
+
+  If you build with the Stars CLI, list the module in `modules` or set `future.compatibilityVersion: 7`. Older compatibility versions import `<package>/register`, which no longer exists.
+
 ## 4.0.3
 
 ### Patch Changes
