@@ -48,3 +48,6 @@
 - name: packages:plugin-i18next
   color: "1d76db"
   description: Changes in plugin-i18next
+- name: wolfstar-agent-review
+  color: "8250df"
+  description: Requests automated Review and repair
