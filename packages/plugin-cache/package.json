@@ -36,12 +36,6 @@
         "default": "./dist/esm/index.js"
       }
     },
-    "./register": {
-      "import": {
-        "types": "./dist/esm/register.d.ts",
-        "default": "./dist/esm/register.js"
-      }
-    },
     "./msgpack": {
       "import": {
         "types": "./dist/esm/msgpack.d.ts",

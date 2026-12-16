@@ -54,37 +54,27 @@ merged (shallowly) over the module options. Because the merge is shallow, `hmr: 
 through `ClientOptions.i18n` replaces the module's whole `hmr` object: when you need functions in it,
 set the entire `hmr` object, including `enabled: true`, through `ClientOptions.i18n`.
 
-Never combine the module (or the `@wolfstar/plugin-i18next/plugin` factory below) with
-`import "@wolfstar/plugin-i18next/register"`: both paths install the same hooks, so combining them
-installs them twice.
+### `plugin` factory
 
 Without Stars, pass the `definePlugin` factory to `plugins` instead:
 
-```ts
+```typescript
+import { Client } from "@wolfstar/http-framework";
 import i18nPlugin from "@wolfstar/plugin-i18next/plugin";
 
-const client = new Client({ plugins: [i18nPlugin({ defaultName: "en-US" })] });
-```
-
-### `register` entrypoint (framework v3/v5/v6)
-
-Import the register entrypoint **before** creating the client:
-
-```typescript
-import "@wolfstar/plugin-i18next/register";
-import { Client } from "@wolfstar/http-framework";
-
 const client = new Client({
-  i18n: {
-    // Defaults to `<root>/languages`:
-    defaultLanguageDirectory: new URL("languages", import.meta.url).pathname,
-    defaultName: "en-US",
-    defaultMissingKey: "default:default",
-    formatters: [
-      { name: "uppercase", format: (value) => value.toUpperCase() },
-      { name: "lowercase", format: (value) => value.toLowerCase() },
-    ],
-  },
+  plugins: [
+    i18nPlugin({
+      // Defaults to `<root>/languages`:
+      defaultLanguageDirectory: new URL("languages", import.meta.url).pathname,
+      defaultName: "en-US",
+      defaultMissingKey: "default:default",
+      formatters: [
+        { name: "uppercase", format: (value) => value.toUpperCase() },
+        { name: "lowercase", format: (value) => value.toLowerCase() },
+      ],
+    }),
+  ],
 });
 ```
 
@@ -268,17 +258,9 @@ addition, change or deletion — including new locale directories and new namesp
 registered on i18next and become usable without a restart.
 
 `ignoreInitial` defaults to `true` so the files already on disk do not each trigger a reload on
-startup; pass `hmr.options` to override it or any other chokidar option. The watcher is exposed as
-`I18nextPlugin.watcher`, so it can be closed on shutdown:
-
-```typescript
-import { I18nextPlugin } from "@wolfstar/plugin-i18next/register";
-
-await I18nextPlugin.watcher?.close();
-```
-
-The `./plugin` factory exposes the same watcher as `watcher` on the plugin it returns (`null` until
-`postListen` has run, and when HMR is not enabled):
+startup; pass `hmr.options` to override it or any other chokidar option. The `./plugin` factory
+exposes the watcher as `watcher` on the plugin it returns, so it can be closed on shutdown. It is
+`null` until `postListen` has run, and when HMR is not enabled:
 
 ```typescript
 import i18nPlugin from "@wolfstar/plugin-i18next/plugin";
@@ -319,8 +301,8 @@ pnpm add @wolfstar/plugin-i18next
 
 ```diff
 -import { addFormatters, init, load } from "@wolfstar/http-framework-i18n";
-+import "@wolfstar/plugin-i18next/register";
  import { Client } from "@wolfstar/http-framework";
++import i18nPlugin from "@wolfstar/plugin-i18next/plugin";
 +import { fileURLToPath } from "node:url";
 
 -await load(new URL("locales", import.meta.url));
@@ -329,10 +311,12 @@ pnpm add @wolfstar/plugin-i18next
 -
 -const client = new Client();
 +const client = new Client({
-+  i18n: {
-+    defaultLanguageDirectory: fileURLToPath(new URL("languages", import.meta.url)),
-+    formatters: [{ name: "uppercase", format: (value) => value.toUpperCase() }],
-+  },
++  plugins: [
++    i18nPlugin({
++      defaultLanguageDirectory: fileURLToPath(new URL("languages", import.meta.url)),
++      formatters: [{ name: "uppercase", format: (value) => value.toUpperCase() }],
++    }),
++  ],
 +});
 ```
 
@@ -360,7 +344,7 @@ exported here with the same names and signatures, as deprecated shims, so a migr
 specifier — then move off them at your own pace, see [Migrating off `T` / `FT` / `resolve*`](#migrating-off-t--ft--resolve)
 below.
 
-Other differences: `@wolfstar/http-framework@^3.1.0` is now a peer dependency, `i18next` moves from `^22` to `^25`, and
+Other differences: `@wolfstar/http-framework@^6.1.0 || ^7.0.0` is now a peer dependency, `i18next` moves from `^22` to `^25`, and
 the locales directory defaults to `<root>/languages` instead of an explicit path passed to `load()` — the layout itself
 is unchanged.
 

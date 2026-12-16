@@ -5,7 +5,6 @@ export default defineConfig(
   createTsdownOptions({
     attwEntrypoints: [
       ".",
-      "./register",
       "./plugin",
       "./module",
       "./consola",
@@ -15,7 +14,6 @@ export default defineConfig(
     ],
     entry: [
       "src/index.ts",
-      "src/register.ts",
       "src/plugin.ts",
       "src/module.ts",
       "src/consola.ts",

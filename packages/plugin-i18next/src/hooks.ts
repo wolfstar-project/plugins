@@ -8,8 +8,8 @@ import { InternationalizationHandler } from "./lib/InternationalizationHandler";
 const HmrEvents = ["add", "addDir", "change", "unlink", "unlinkDir"] as const;
 
 /**
- * Creates the {@link InternationalizationHandler} and assigns it to `container.i18n`. Shared by the `./register`
- * class plugin and the `./plugin` `definePlugin` factory.
+ * Creates the {@link InternationalizationHandler} and assigns it to `container.i18n`. Called by the `./plugin`
+ * `definePlugin` factory.
  *
  * @param options The client options, read for `i18n`.
  */

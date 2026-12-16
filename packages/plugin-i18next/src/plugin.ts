@@ -16,7 +16,7 @@ function isEmpty(value: InternationalizationOptions | undefined): boolean {
  * stores, and watches the languages directory when HMR is enabled.
  *
  * The plugin exposes the chokidar watcher started by `postListen` as `watcher` (`null` until then, and when HMR is not
- * enabled), so it can be closed on shutdown, like `I18nextPlugin.watcher` of `./register`.
+ * enabled), so it can be closed on shutdown.
  *
  * @param pluginOptions The handler options. `ClientOptions.i18n` is merged over them.
  *
