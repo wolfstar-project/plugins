@@ -2,8 +2,8 @@ import type { ClientOptions } from "@wolfstar/http-framework";
 import { Logger } from "./lib/Logger";
 
 /**
- * Installs a {@link Logger} as `options.logger.instance`, leaving an explicitly provided instance untouched. Shared by
- * the `./register` class plugin and the `./plugin` `definePlugin` factory.
+ * Installs a {@link Logger} as `options.logger.instance`, leaving an explicitly provided instance untouched. Called by
+ * the `./plugin` `definePlugin` factory.
  *
  * @param options The client options, mutated in place.
  */

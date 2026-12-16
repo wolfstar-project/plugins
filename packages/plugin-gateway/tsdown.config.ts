@@ -3,7 +3,7 @@ import { createTsdownOptions } from "../../scripts/tsdown.config";
 
 export default defineConfig(
   createTsdownOptions({
-    attwEntrypoints: [".", "./register", "./module"],
-    entry: ["src/index.ts", "src/register.ts", "src/module.ts"],
+    attwEntrypoints: [".", "./module"],
+    entry: ["src/index.ts", "src/module.ts"],
   }),
 );

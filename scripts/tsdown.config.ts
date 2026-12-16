@@ -117,7 +117,7 @@ export interface EnhancedTsdownOptions {
   /**
    * The subpath export entrypoints `are-the-types-wrong` validates, relative to the package root.
    * Defaults to `["."]`, which only checks the main entrypoint — packages shipping additional
-   * subpaths (e.g. `./register`, `./winston`) must list them here or their exports go unchecked.
+   * subpaths (e.g. `./plugin`, `./winston`) must list them here or their exports go unchecked.
    */
   attwEntrypoints?: string[];
   cjsOptions?: FormatConfigCJS;

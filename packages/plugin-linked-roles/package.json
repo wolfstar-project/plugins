@@ -41,12 +41,6 @@
         "types": "./dist/esm/plugin.d.ts",
         "default": "./dist/esm/plugin.js"
       }
-    },
-    "./register": {
-      "import": {
-        "types": "./dist/esm/register.d.ts",
-        "default": "./dist/esm/register.js"
-      }
     }
   },
   "publishConfig": {
@@ -70,7 +64,7 @@
   "peerDependencies": {
     "@wolfstar/http-framework": "^6.1.0 || ^7.0.0",
     "@wolfstar/kit": "^0.2.0 || ^0.3.0",
-    "@wolfstar/plugin-api": "^4.0.0",
+    "@wolfstar/plugin-api": "^4.0.0 || ^5.0.0",
     "@wolfstar/schema": "^0.9.0 || ^0.12.0"
   },
   "peerDependenciesMeta": {

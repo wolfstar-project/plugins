@@ -53,42 +53,23 @@ The options are written into the built entry, so they must be JSON-serialisable.
 not (for example `server` options holding functions or buffers) goes through `ClientOptions.api`,
 which is merged over the module options.
 
-Never combine the module (or the `@wolfstar/plugin-api/plugin` factory below) with
-`import "@wolfstar/plugin-api/register"`: both paths install the same hooks, so combining them
-installs them twice, which for the API would call `connect()` twice on one server.
+### `plugin` factory
 
 Without Stars, pass the `definePlugin` factory to `plugins` instead:
 
 ```ts
+import { Client } from "@wolfstar/http-framework";
 import apiPlugin from "@wolfstar/plugin-api/plugin";
 
 const client = new Client({
-  plugins: [apiPlugin({ prefix: "v1", listenOptions: { port: 4000 } })],
-});
-```
-
-The server starts listening once the client does, exactly as with `register`, unless
-`automaticallyConnect` is `false`.
-
-### `register` entrypoint (framework v3/v5/v6)
-
-Import the side-effecting `register` entrypoint **before** you create your `Client`:
-
-```ts
-import "@wolfstar/plugin-api/register";
-import { Client } from "@wolfstar/http-framework";
-
-const client = new Client({
-  api: {
-    prefix: "v1",
-    listenOptions: { port: 4000 },
-    origin: "*",
-  },
+  plugins: [apiPlugin({ prefix: "v1", listenOptions: { port: 4000 }, origin: "*" })],
 });
 
 await client.load();
 await client.listen({ port: 8080 }); // interactions webhook; the API server starts right after
 ```
+
+The server starts listening once the client does, unless `automaticallyConnect` is `false`.
 
 `container.server` is the running `Server`; it is an `AsyncEventEmitter` (see [Events](#events)).
 
@@ -254,7 +235,7 @@ listeners log with `container.logger.fatal(error)` and answer a generic `500`.
   middleware have empty bodies.
 - Listener piece names are PascalCase (`PluginServerRequest`, …), and `ServerEvent.Error` carries an
   optional request/response.
-- `@wolfstar/http-framework` peer range is `^3.6.0 || ^5.0.0 || ^6.0.0`; Node.js `>=24`.
+- `@wolfstar/http-framework` peer range is `^6.1.0 || ^7.0.0`; Node.js `>=24`.
 
 ## Scope
 

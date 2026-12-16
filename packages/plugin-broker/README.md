@@ -90,45 +90,33 @@ const client = new Client({
 ```
 
 A missing `redis` or `consumer` is not reported when the client is constructed: it surfaces when the
-consumer starts, once the client starts listening (`postListen`). Never combine the module (or the
-`@wolfstar/plugin-broker/plugin` factory below) with `import "@wolfstar/plugin-broker/register"`: both
-paths install the same hooks, so combining them installs them twice.
+consumer starts, once the client starts listening (`postListen`).
 
-Without Stars, pass the `definePlugin` factory to `plugins` instead:
+#### `plugin` factory
 
-```ts
-import brokerPlugin from "@wolfstar/plugin-broker/plugin";
-
-const client = new Client({
-  plugins: [brokerPlugin({ redis, stream: "wolfstar:events", group: "workers", consumer: "w1" })],
-});
-```
-
-The consumer is started once the client starts listening, exactly as with `register`.
-
-#### `register` entrypoint (framework v3/v5/v6)
-
-Import the side-effecting `register` entrypoint **before** you create your `Client`, then configure
-`broker` on it — it is started automatically once the client starts listening:
+Without Stars, pass the `definePlugin` factory to `plugins` instead. The consumer starts
+automatically once the client starts listening:
 
 ```ts
-import "@wolfstar/plugin-broker/register";
 import { Client } from "@wolfstar/http-framework";
+import brokerPlugin from "@wolfstar/plugin-broker/plugin";
 import { Redis } from "ioredis";
 
 const client = new Client({
-  broker: {
-    redis: new Redis(process.env.REDIS_URL!),
-    stream: "wolfstar:events",
-    group: "workers", // XGROUP CREATE ... MKSTREAM on start
-    consumer: `worker-${process.pid}`, // a name stable across restarts of *this* replica
-    batchSize: 10, // COUNT, default 10
-    block: 5_000, // BLOCK ms, default 5000
-    claimIdle: 60_000, // XAUTOCLAIM entries idle longer than this, from any consumer
-    maxDeliveries: 5, // after that, move to the dead-letter stream instead of retrying forever
-    deadLetterStream: "wolfstar:events:dead", // default `${stream}:dead`
-    shutdownSignals: ["SIGTERM", "SIGINT"], // stop gracefully on these signals
-  },
+  plugins: [
+    brokerPlugin({
+      redis: new Redis(process.env.REDIS_URL!),
+      stream: "wolfstar:events",
+      group: "workers", // XGROUP CREATE ... MKSTREAM on start
+      consumer: `worker-${process.pid}`, // a name stable across restarts of *this* replica
+      batchSize: 10, // COUNT, default 10
+      block: 5_000, // BLOCK ms, default 5000
+      claimIdle: 60_000, // XAUTOCLAIM entries idle longer than this, from any consumer
+      maxDeliveries: 5, // after that, move to the dead-letter stream instead of retrying forever
+      deadLetterStream: "wolfstar:events:dead", // default `${stream}:dead`
+      shutdownSignals: ["SIGTERM", "SIGINT"], // stop gracefully on these signals
+    }),
+  ],
 });
 ```
 

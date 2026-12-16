@@ -73,8 +73,7 @@ const client = new Client({
 });
 ```
 
-Use one of the two ways, not both. `@wolfstar/plugin-scheduled-tasks/register` exists for the CLI and
-does nothing.
+Use one of the two ways, not both.
 
 | Option               | Default             | Description                                                                        |
 | -------------------- | ------------------- | ---------------------------------------------------------------------------------- |

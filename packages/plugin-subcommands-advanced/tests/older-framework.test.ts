@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { err } from "@sapphire/result";
 import { ApplicationCommandOptionType } from "discord-api-types/v10";
-import { container, PreconditionError, RegisterCommand } from "@wolfstar/http-framework";
+import { Client, container, PreconditionError, RegisterCommand } from "@wolfstar/http-framework";
 import {
   ChatInputApplicationCommandInteractionData,
   createTestHarness,
@@ -18,9 +18,12 @@ import {
   Subcommand,
   wireParentSubcommands,
 } from "../src/index.js";
-import "../src/register.js";
+import subcommandsPlugin from "../src/plugin.js";
 
-// `runPreconditions` exists since @wolfstar/http-framework 6.3.0, while the peer range still accepts ^3.1.0 and ^5.0.0.
+// Every client the harness creates installs the strategy, as listing the module does.
+Client.use(subcommandsPlugin());
+
+// `runPreconditions` exists since @wolfstar/http-framework 6.3.0, while the peer range still accepts ^6.1.0.
 // The plugin's own code sees a framework without it; the test harness keeps the real one.
 vi.mock("@wolfstar/http-framework", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -49,7 +52,7 @@ describe("on a framework without runPreconditions", () => {
     await build({
       config: false,
       cwd: packageDirectory,
-      entry: { index: "src/index.ts", register: "src/register.ts" },
+      entry: { index: "src/index.ts", plugin: "src/plugin.ts" },
       outDir,
       format: "esm",
       platform: "node",
@@ -60,7 +63,7 @@ describe("on a framework without runPreconditions", () => {
       logLevel: "silent",
     });
 
-    const entries = ["index.mjs", "register.mjs"].map(
+    const entries = ["index.mjs", "plugin.mjs"].map(
       (name) => pathToFileURL(`${outDir}${name}`).href,
     );
     const { stdout } = await promisify(execFile)(process.execPath, [loader, ...entries]);
