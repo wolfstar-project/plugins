@@ -11,6 +11,7 @@ import loggerModule from "../packages/plugin-logger/src/module";
 import openTelemetryModule from "../packages/plugin-opentelemetry/src/module";
 import { scheduledTasksModule } from "../packages/plugin-scheduled-tasks/src/module";
 import sharderModule from "../packages/plugin-sharder/src/module";
+import voiceModule from "../packages/plugin-voice/src/module";
 import subcommandsModule from "../packages/plugin-subcommands-advanced/src/module";
 
 // The `stars.config` key each module owns. A key is part of the public configuration: renaming one breaks every
@@ -26,6 +27,7 @@ const modules: [name: string, key: string, module: StarsModule<any>][] = [
   ["@wolfstar/plugin-opentelemetry", "opentelemetry", openTelemetryModule],
   ["@wolfstar/plugin-scheduled-tasks", "scheduledTasks", scheduledTasksModule],
   ["@wolfstar/plugin-sharder", "sharder", sharderModule],
+  ["@wolfstar/plugin-voice", "voice", voiceModule],
   ["@wolfstar/plugin-subcommands-advanced", "subcommandsAdvanced", subcommandsModule],
 ];
 

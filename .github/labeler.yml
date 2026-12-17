@@ -38,6 +38,11 @@ packages:plugin-scheduled-tasks:
       - any-glob-to-any-file:
           - packages/plugin-scheduled-tasks/*
           - packages/plugin-scheduled-tasks/**/*
+packages:plugin-voice:
+  - changed-files:
+      - any-glob-to-any-file:
+          - packages/plugin-voice/*
+          - packages/plugin-voice/**/*
 packages:plugin-sharder:
   - changed-files:
       - any-glob-to-any-file:
