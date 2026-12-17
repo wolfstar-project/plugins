@@ -7,6 +7,14 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: /^@wolfstar\/plugin-api$/,
+        replacement: fileURLToPath(new URL("packages/plugin-api/src/index.ts", import.meta.url)),
+      },
+      {
+        find: /^@wolfstar\/plugin-api\/plugin$/,
+        replacement: fileURLToPath(new URL("packages/plugin-api/src/plugin.ts", import.meta.url)),
+      },
+      {
         find: /^@wolfstar\/plugin-cache$/,
         replacement: fileURLToPath(new URL("packages/plugin-cache/src/index.ts", import.meta.url)),
       },

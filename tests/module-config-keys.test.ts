@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../packages/plugin-api/src/module";
 import brokerModule from "../packages/plugin-broker/src/module";
 import cacheModule from "../packages/plugin-cache/src/module";
+import commandDataModule from "../packages/plugin-command-data/src/module";
 import gatewayModule from "../packages/plugin-gateway/src/module";
 import i18nextModule from "../packages/plugin-i18next/src/module";
 import { linkedRolesModule } from "../packages/plugin-linked-roles/src/module";
@@ -20,6 +21,7 @@ const modules: [name: string, key: string, module: StarsModule<any>][] = [
   ["@wolfstar/plugin-api", "api", apiModule],
   ["@wolfstar/plugin-broker", "broker", brokerModule],
   ["@wolfstar/plugin-cache", "cache", cacheModule],
+  ["@wolfstar/plugin-command-data", "commandData", commandDataModule],
   ["@wolfstar/plugin-gateway", "gateway", gatewayModule],
   ["@wolfstar/plugin-i18next", "i18n", i18nextModule],
   ["@wolfstar/plugin-linked-roles", "linkedRoles", linkedRolesModule],
@@ -76,6 +78,12 @@ describe("module config keys", () => {
       module: apiModule,
       plugin: "@wolfstar/plugin-api/plugin",
       options: { prefix: "/api" },
+    },
+    {
+      key: "commandData",
+      module: commandDataModule,
+      plugin: "@wolfstar/plugin-command-data/plugin",
+      options: { route: "/bot", auth: "secret" },
     },
     {
       key: "broker",
