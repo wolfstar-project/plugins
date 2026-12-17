@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-voice",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Voice adapter for @discordjs/voice on the @wolfstar/plugin-gateway GatewayClient",
   "keywords": [
     "discord",
