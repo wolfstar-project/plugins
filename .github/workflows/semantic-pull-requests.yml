@@ -52,6 +52,7 @@ jobs:
             plugin-opentelemetry
             plugin-scheduled-tasks
             plugin-sharder
+            plugin-voice
             plugin-subcommands-advanced
             gateway
             cache

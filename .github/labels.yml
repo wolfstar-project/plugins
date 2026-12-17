@@ -36,6 +36,9 @@
 - name: packages:plugin-scheduled-tasks
   color: "1d76db"
   description: Changes in plugin-scheduled-tasks
+- name: packages:plugin-voice
+  color: "1d76db"
+  description: Changes in plugin-voice
 - name: packages:plugin-sharder
   color: "1d76db"
   description: Changes in plugin-sharder

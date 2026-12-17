@@ -34,6 +34,10 @@
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["@sapphire/pieces"]
     },
+    "packages/plugin-voice": {
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@sapphire/pieces"]
+    },
     "packages/plugin-opentelemetry": {
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["@opentelemetry/instrumentation", "@wolfstar/schema"]
