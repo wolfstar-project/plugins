@@ -1,23 +1,16 @@
-import {
-  container,
-  postListen,
-  preGenericsInitialization,
-  type Client,
-  type ClientOptions,
-} from "@wolfstar/http-framework";
+import { container, type ClientOptions } from "@wolfstar/http-framework";
 import { afterEach, describe, expect, test } from "vitest";
 import { BrokerConsumer } from "../src/index.js";
-import { BrokerPlugin } from "../src/register.js";
+import { installBroker, startBroker } from "../src/hooks.js";
 import { FakeStreamRedis } from "./fixtures/FakeStreamRedis.js";
 
 function run(options: Partial<ClientOptions>): ClientOptions {
   const resolved = options as ClientOptions;
-  // Neither hook touches `this`, so a stand-in is enough to exercise them without booting a client.
-  BrokerPlugin[preGenericsInitialization].call({} as Client, resolved);
+  installBroker(resolved);
   return resolved;
 }
 
-describe("BrokerPlugin", () => {
+describe("broker hooks", () => {
   afterEach(async () => {
     await container.broker?.stop();
     container.broker = undefined;
@@ -37,7 +30,7 @@ describe("BrokerPlugin", () => {
     expect(container.broker).toBeInstanceOf(BrokerConsumer);
   });
 
-  test("GIVEN an installed broker THEN postListen starts it", async () => {
+  test("GIVEN an installed broker THEN startBroker starts it", async () => {
     const redis = new FakeStreamRedis();
     run({ broker: { redis, stream: "events", group: "g", consumer: "c1" } });
 
@@ -46,9 +39,9 @@ describe("BrokerPlugin", () => {
       redis.xreadgroup("GROUP", "g", "c1", "COUNT", 1, "STREAMS", "events", "0"),
     ).rejects.toThrow("NOGROUP");
 
-    await BrokerPlugin[postListen].call({} as Client, {} as ClientOptions);
+    await startBroker();
 
-    // postListen's `start()` created the group: the same read now resolves instead of rejecting.
+    // `startBroker()` created the group: the same read now resolves instead of rejecting.
     await expect(
       redis.xreadgroup("GROUP", "g", "c1", "COUNT", 1, "STREAMS", "events", "0"),
     ).resolves.toEqual([["events", []]]);

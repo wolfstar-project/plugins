@@ -352,8 +352,8 @@ export class InternationalizationHandler {
   }
 
   /**
-   * Reloads the languages and namespaces registered in i18next, used by the HMR watcher registered
-   * in `@wolfstar/plugin-i18next/register`.
+   * Reloads the languages and namespaces registered in i18next, used by the HMR watcher that the
+   * `@wolfstar/plugin-i18next/plugin` factory starts.
    */
   public reloadResources(): Promise<void> {
     // Serialize reloads: the watcher can fire several events for a single edit (`addDir` followed by

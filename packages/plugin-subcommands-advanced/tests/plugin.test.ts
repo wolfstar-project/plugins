@@ -68,34 +68,3 @@ describe("subcommandsAdvancedPlugin loading", () => {
     ).toBe("__wolfstar_sc_ping");
   });
 });
-
-describe("register parity", () => {
-  afterEach(() => {
-    // Whatever strategy the previous client installed must not leak into the next test.
-    Object.defineProperty(container.stores.get("commands"), "strategy", {
-      value: undefined,
-      configurable: true,
-      enumerable: true,
-      writable: true,
-    });
-  });
-
-  test("GIVEN the plugin and the register entrypoint THEN they install the same kind of strategy", async () => {
-    // First the plugin alone: nothing has imported `./register` yet in this file.
-    createClient({ ...base, plugins: [subcommandsPlugin()] });
-    const store = container.stores.get("commands") as CommandStore;
-    const viaPlugin = Object.getOwnPropertyDescriptor(store, "strategy")!;
-    expect(viaPlugin.value).toBeInstanceOf(SubcommandsAdvancedLoaderStrategy);
-
-    Object.defineProperty(store, "strategy", { ...viaPlugin, value: undefined });
-
-    // Then the legacy hook, which registers itself globally on import and applies to every later client.
-    await import("../src/register");
-    createClient(base);
-    const viaRegister = Object.getOwnPropertyDescriptor(store, "strategy")!;
-
-    expect(viaRegister.value).toBeInstanceOf(SubcommandsAdvancedLoaderStrategy);
-    expect(viaRegister.value).not.toBe(viaPlugin.value);
-    expect({ ...viaRegister, value: undefined }).toEqual({ ...viaPlugin, value: undefined });
-  });
-});

@@ -34,6 +34,10 @@
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["@sapphire/pieces"]
     },
+    "packages/plugin-voice": {
+      "project": ["src/**/*.ts"],
+      "ignoreDependencies": ["@sapphire/pieces"]
+    },
     "packages/plugin-opentelemetry": {
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["@opentelemetry/instrumentation", "@wolfstar/schema"]
@@ -42,6 +46,11 @@
       "entry": ["src/index.ts", "tests/types/*.ts"],
       "project": ["src/**/*.ts", "tests/types/*.ts"],
       "ignoreDependencies": ["@sapphire/pieces", "@wolfstar/schema"]
+    },
+    "packages/plugin-linked-roles": {
+      "entry": ["tests/types/*.ts"],
+      "project": ["src/**/*.ts", "tests/types/*.ts"],
+      "ignoreDependencies": ["@sapphire/pieces"]
     },
     "packages/plugin-i18next": {
       "project": ["src/**/*.ts"],

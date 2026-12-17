@@ -74,7 +74,7 @@ Move to the upstream layout so paths and names match:
 - **Listeners** (`_load.ts` registers all seven, PascalCase names): adds `PluginServerMiddlewareSuccess`;
   `PluginServerRouterFound` emits `MiddlewareSuccess` / `MiddlewareFailure` and no longer runs the route itself.
 - **`index.ts`** exports match upstream (minus auth and `loadRoutes`), including `export type * from
-'@sapphire/iana-mime-types'`, `HttpCodes`, and `version`.
+  '@sapphire/iana-mime-types'`, `HttpCodes`, and `version`.
 - **`register.ts`**: `Api` plugin class (rename of `ApiPlugin`) with `postInitialization` and `postListen`.
 
 ### Dependencies

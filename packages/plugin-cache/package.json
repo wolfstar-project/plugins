@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-cache",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "description": "Pluggable, storage-agnostic Discord entity cache (in-memory and Redis, with optional compression) for @wolfstar/plugin-gateway",
   "keywords": [
     "cache",
@@ -34,12 +34,6 @@
       "import": {
         "types": "./dist/esm/index.d.ts",
         "default": "./dist/esm/index.js"
-      }
-    },
-    "./register": {
-      "import": {
-        "types": "./dist/esm/register.d.ts",
-        "default": "./dist/esm/register.js"
       }
     },
     "./msgpack": {

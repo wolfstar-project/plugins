@@ -1,13 +1,14 @@
 import { container } from "@sapphire/pieces";
-import { postListen } from "@wolfstar/http-framework";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { InternationalizationHandler } from "../src/index";
-import { I18nextPlugin } from "../src/register";
+import type { FSWatcher } from "chokidar";
+import { watchLanguages } from "../src/hooks";
 
 let languagesDirectory: string;
+let watcher: FSWatcher | null = null;
 
 async function writeNamespace(locale: string, namespace: string, content: object) {
   const path = join(languagesDirectory, locale, `${namespace}.json`);
@@ -26,8 +27,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await I18nextPlugin.watcher?.close();
-  I18nextPlugin.watcher = null;
+  await watcher?.close();
+  watcher = null;
   await rm(languagesDirectory, { recursive: true, force: true });
 });
 
@@ -77,12 +78,10 @@ describe("HMR watcher", () => {
   test("GIVEN HMR enabled THEN adding a locale triggers a reload", async () => {
     const reloadResources = vi.spyOn(container.i18n, "reloadResources");
 
-    // The `postListen` hook only reads `container.i18n` and the options, never `this`.
-    I18nextPlugin[postListen].call(null as never, {
+    watcher = watchLanguages({
       i18n: { hmr: { enabled: true, options: { usePolling: true, interval: 25 } } },
-    });
+    } as never);
 
-    const watcher = I18nextPlugin.watcher;
     expect(watcher).not.toBeNull();
     await new Promise<void>((resolve) => watcher!.once("ready", () => resolve()));
 

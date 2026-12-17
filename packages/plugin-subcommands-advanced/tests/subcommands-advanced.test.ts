@@ -3,6 +3,7 @@ import { err, ok } from "@sapphire/result";
 import { ApplicationCommandOptionType, InteractionResponseType } from "discord-api-types/v10";
 import {
   applicationCommandRegistry,
+  Client,
   container,
   PreconditionError,
   type PreconditionFunction,
@@ -25,7 +26,10 @@ import {
   subCommandsRegistry,
   wireParentSubcommands,
 } from "../src/index.js";
-import "../src/register.js";
+import subcommandsPlugin from "../src/plugin.js";
+
+// Every client the harness creates installs the strategy, as listing the module does.
+Client.use(subcommandsPlugin());
 
 async function loadParentAndChildren(
   parent: ReturnType<typeof makeCommand>,

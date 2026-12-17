@@ -6,7 +6,7 @@
   "readme": "none",
   "cleanOutputDir": true,
   "packageOptions": {
-    "entryPoints": ["src/index.ts", "src/register.ts"],
+    "entryPoints": ["src/index.ts"],
     "tsconfig": "../../tsconfig.typedoc.json",
     "readme": "none",
     "excludePrivate": true,

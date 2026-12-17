@@ -19,6 +19,10 @@ export default defineConfig({
         replacement: fileURLToPath(new URL("packages/plugin-cache/src/index.ts", import.meta.url)),
       },
       {
+        find: /^@wolfstar\/plugin-api$/,
+        replacement: fileURLToPath(new URL("packages/plugin-api/src/index.ts", import.meta.url)),
+      },
+      {
         find: /^@wolfstar\/plugin-gateway$/,
         replacement: fileURLToPath(
           new URL("packages/plugin-gateway/src/index.ts", import.meta.url),

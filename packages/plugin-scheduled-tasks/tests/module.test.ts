@@ -1,4 +1,3 @@
-import { Client } from "@wolfstar/http-framework";
 import type { ModuleContext } from "@wolfstar/kit";
 import { describe, expect, test, vi } from "vitest";
 import scheduledTasksModule, { version } from "../src/index.js";
@@ -31,16 +30,6 @@ describe("module", () => {
     const options = { queue: "tasks", bull: { connection: { host: "localhost", port: 6379 } } };
 
     expect(JSON.parse(JSON.stringify(options))).toEqual(options);
-  });
-});
-
-describe("register", () => {
-  test("GIVEN the register entrypoint THEN it registers no plugin hook", async () => {
-    const before = Client.plugins.registry.size;
-
-    await import("../src/register.js");
-
-    expect(Client.plugins.registry.size).toBe(before);
   });
 });
 

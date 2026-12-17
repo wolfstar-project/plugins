@@ -147,29 +147,15 @@ plugins: [
 ];
 ```
 
-Never combine the module (or the `@wolfstar/plugin-logger/plugin` factory below) with
-`import "@wolfstar/plugin-logger/register"`: both paths install the same hooks, so combining them
-installs them twice.
+### `plugin` factory
 
 Without Stars, pass the `definePlugin` factory to `plugins` instead:
 
 ```ts
+import { Client, LogLevel, container } from "@wolfstar/http-framework";
 import loggerPlugin from "@wolfstar/plugin-logger/plugin";
 
 const client = new Client({ plugins: [loggerPlugin({ level: LogLevel.Debug })] });
-```
-
-### `register` entrypoint (framework v3/v5/v6)
-
-Import the side-effecting `register` entrypoint **before** you create your `Client`:
-
-```ts
-import "@wolfstar/plugin-logger/register";
-import { Client, LogLevel } from "@wolfstar/http-framework";
-
-const client = new Client({
-  logger: { level: LogLevel.Debug },
-});
 
 container.logger.info("Ready");
 ```
@@ -207,19 +193,21 @@ logger.error("Failed to charge", { orderId: 7 }, error);
 take only errors while the console keeps everything:
 
 ```ts
-import "@wolfstar/plugin-logger/register";
 import * as Sentry from "@sentry/node";
 import { Client, LogLevel } from "@wolfstar/http-framework";
 import { ConsoleTransport, SentryTransport } from "@wolfstar/plugin-logger";
+import loggerPlugin from "@wolfstar/plugin-logger/plugin";
 
 const client = new Client({
-  logger: {
-    level: LogLevel.Debug,
-    transports: [
-      new ConsoleTransport(),
-      new SentryTransport({ client: Sentry }), // defaults to LogLevel.Error
-    ],
-  },
+  plugins: [
+    loggerPlugin({
+      level: LogLevel.Debug,
+      transports: [
+        new ConsoleTransport(),
+        new SentryTransport({ client: Sentry }), // defaults to LogLevel.Error
+      ],
+    }),
+  ],
 });
 ```
 
@@ -308,12 +296,12 @@ Coming from `@wolfstar/logger`:
 
 ```diff
 -import { Logger, LogLevel } from '@wolfstar/logger';
-+import '@wolfstar/plugin-logger/register';
-+import { LogLevel, container } from '@wolfstar/http-framework';
++import { Client, LogLevel, container } from '@wolfstar/http-framework';
++import loggerPlugin from '@wolfstar/plugin-logger/plugin';
 
 -const logger = new Logger({ level: LogLevel.Debug });
 -logger.info('Ready');
-+const client = new Client({ logger: { level: LogLevel.Debug } });
++const client = new Client({ plugins: [loggerPlugin({ level: LogLevel.Debug })] });
 +container.logger.info('Ready');
 ```
 

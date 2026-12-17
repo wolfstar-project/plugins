@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-i18next",
-  "version": "4.0.3",
+  "version": "5.0.0",
   "description": "Plugin for @wolfstar/http-framework adding i18next-powered internationalization for HTTP interactions",
   "keywords": [
     "discord",
@@ -24,9 +24,7 @@
     "dist"
   ],
   "type": "module",
-  "sideEffects": [
-    "./dist/esm/register.js"
-  ],
+  "sideEffects": false,
   "main": "./dist/esm/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
@@ -35,12 +33,6 @@
       "import": {
         "types": "./dist/esm/index.d.ts",
         "default": "./dist/esm/index.js"
-      }
-    },
-    "./register": {
-      "import": {
-        "types": "./dist/esm/register.d.ts",
-        "default": "./dist/esm/register.js"
       }
     },
     "./plugin": {
@@ -83,7 +75,7 @@
     "@wolfstar/schema": "^0.12.2"
   },
   "peerDependencies": {
-    "@wolfstar/http-framework": "^3.1.0 || ^5.0.0 || ^6.0.0 || ^7.0.0",
+    "@wolfstar/http-framework": "^6.1.0 || ^7.0.0",
     "@wolfstar/i18next-type-generator": "^3.0.0",
     "@wolfstar/kit": "^0.2.0 || ^0.3.0",
     "@wolfstar/schema": "^0.9.0 || ^0.12.0"

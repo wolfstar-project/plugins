@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-sharder",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Multi-process sharding for @wolfstar/plugin-gateway: spawn shards as processes, cluster workers, or worker threads, and message between them",
   "keywords": [
     "cluster",
@@ -36,12 +36,6 @@
       "import": {
         "types": "./dist/esm/index.d.ts",
         "default": "./dist/esm/index.js"
-      }
-    },
-    "./register": {
-      "import": {
-        "types": "./dist/esm/register.d.ts",
-        "default": "./dist/esm/register.js"
       }
     },
     "./module": {

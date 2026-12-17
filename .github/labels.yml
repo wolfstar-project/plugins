@@ -30,12 +30,18 @@
 - name: packages:plugin-gateway
   color: "1d76db"
   description: Changes in plugin-gateway
+- name: packages:plugin-linked-roles
+  color: "1d76db"
+  description: Changes in plugin-linked-roles
 - name: packages:plugin-opentelemetry
   color: "1d76db"
   description: Changes in plugin-opentelemetry
 - name: packages:plugin-scheduled-tasks
   color: "1d76db"
   description: Changes in plugin-scheduled-tasks
+- name: packages:plugin-voice
+  color: "1d76db"
+  description: Changes in plugin-voice
 - name: packages:plugin-sharder
   color: "1d76db"
   description: Changes in plugin-sharder
@@ -48,3 +54,6 @@
 - name: packages:plugin-i18next
   color: "1d76db"
   description: Changes in plugin-i18next
+- name: wolfstar-agent-review
+  color: "8250df"
+  description: Requests automated Review and repair

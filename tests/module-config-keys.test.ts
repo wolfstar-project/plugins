@@ -7,10 +7,12 @@ import cacheModule from "../packages/plugin-cache/src/module";
 import commandDataModule from "../packages/plugin-command-data/src/module";
 import gatewayModule from "../packages/plugin-gateway/src/module";
 import i18nextModule from "../packages/plugin-i18next/src/module";
+import { linkedRolesModule } from "../packages/plugin-linked-roles/src/module";
 import loggerModule from "../packages/plugin-logger/src/module";
 import openTelemetryModule from "../packages/plugin-opentelemetry/src/module";
 import { scheduledTasksModule } from "../packages/plugin-scheduled-tasks/src/module";
 import sharderModule from "../packages/plugin-sharder/src/module";
+import voiceModule from "../packages/plugin-voice/src/module";
 import subcommandsModule from "../packages/plugin-subcommands-advanced/src/module";
 
 // The `stars.config` key each module owns. A key is part of the public configuration: renaming one breaks every
@@ -22,10 +24,12 @@ const modules: [name: string, key: string, module: StarsModule<any>][] = [
   ["@wolfstar/plugin-command-data", "commandData", commandDataModule],
   ["@wolfstar/plugin-gateway", "gateway", gatewayModule],
   ["@wolfstar/plugin-i18next", "i18n", i18nextModule],
+  ["@wolfstar/plugin-linked-roles", "linkedRoles", linkedRolesModule],
   ["@wolfstar/plugin-logger", "logger", loggerModule],
   ["@wolfstar/plugin-opentelemetry", "opentelemetry", openTelemetryModule],
   ["@wolfstar/plugin-scheduled-tasks", "scheduledTasks", scheduledTasksModule],
   ["@wolfstar/plugin-sharder", "sharder", sharderModule],
+  ["@wolfstar/plugin-voice", "voice", voiceModule],
   ["@wolfstar/plugin-subcommands-advanced", "subcommandsAdvanced", subcommandsModule],
 ];
 
@@ -92,6 +96,12 @@ describe("module config keys", () => {
       module: i18nextModule,
       plugin: "@wolfstar/plugin-i18next/plugin",
       options: { defaultLanguageDirectory: "./languages" },
+    },
+    {
+      key: "linkedRoles",
+      module: linkedRolesModule,
+      plugin: "@wolfstar/plugin-linked-roles/plugin",
+      options: { baseUrl: "https://bot.example.com/api", metadata: [] },
     },
     {
       key: "logger",

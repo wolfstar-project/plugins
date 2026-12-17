@@ -15,12 +15,12 @@ Align `plugin-cache` and `plugin-gateway`'s Manager / Structure / Cache design ~
 
 ## Decisions (agreed during brainstorming)
 
-| # | Question | Decision |
-|---|----------|----------|
-| 1 | What does the cache hold? | **Raw API data only.** Per-manager cache instances from a factory (RFC `CacheConstructor`), `construct` lives on the **Manager** (RFC thread: vladfrangu/Qjuh). `upsert` returns `{ existing, added }` (RFC thread: ckohen/didinele). |
-| 2 | How does the user control caching? | **Factory + policy:** `makeCache(entity, manager) => EntityCache \| null`, plus an optional per-entity `CachePolicy { filter, ttl }` applied by a `withPolicy` decorator, backend-agnostic. |
-| 3 | Who applies gateway dispatch writes? | **`plugin-cache` operations**, now over optional stores (`Partial<CacheEntities>`). `applyCacheOperations` returns per-write results carrying `existing`, removing the gateway's separate `before()` read. `attachCacheToGateway` keeps working without a `GatewayClient`. |
-| 4 | Features that inherently need prior state | **Explicit degradation:** always-emitted aggregate events, granular diff events only with a store, `T \| null` previous state, real bugs fixed (`guessType`, `presences.fetch`, `joined`). |
+| #   | Question                                  | Decision                                                                                                                                                                                                                                                                   |
+| --- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | What does the cache hold?                 | **Raw API data only.** Per-manager cache instances from a factory (RFC `CacheConstructor`), `construct` lives on the **Manager** (RFC thread: vladfrangu/Qjuh). `upsert` returns `{ existing, added }` (RFC thread: ckohen/didinele).                                      |
+| 2   | How does the user control caching?        | **Factory + policy:** `makeCache(entity, manager) => EntityCache \| null`, plus an optional per-entity `CachePolicy { filter, ttl }` applied by a `withPolicy` decorator, backend-agnostic.                                                                                |
+| 3   | Who applies gateway dispatch writes?      | **`plugin-cache` operations**, now over optional stores (`Partial<CacheEntities>`). `applyCacheOperations` returns per-write results carrying `existing`, removing the gateway's separate `before()` read. `attachCacheToGateway` keeps working without a `GatewayClient`. |
+| 4   | Features that inherently need prior state | **Explicit degradation:** always-emitted aggregate events, granular diff events only with a store, `T \| null` previous state, real bugs fixed (`guessType`, `presences.fetch`, `joined`).                                                                                 |
 
 Carried over from earlier scope ([[gateway-parity-scope]]): relation getters stay synchronous, pre-resolved by the manager's `_hydrate` into `kRelations`; no Interaction structures; sharder and broker are untouched (they never read entity caches).
 
@@ -45,7 +45,11 @@ export interface EntityCache<Raw> {
   readonly synchronous?: boolean;
   get(key: string): Awaitable<Raw | undefined>;
   set(key: string, value: Raw, options?: CacheSetOptions): Awaitable<void>;
-  upsert(key: string, data: Partial<Raw>, options?: CacheUpsertOptions): Awaitable<CacheUpsertResult<Raw>>;
+  upsert(
+    key: string,
+    data: Partial<Raw>,
+    options?: CacheUpsertOptions,
+  ): Awaitable<CacheUpsertResult<Raw>>;
   has(key: string): Awaitable<boolean>;
   delete(key: string): Awaitable<boolean>;
   clear(): Awaitable<void>;
@@ -93,7 +97,10 @@ export interface CachePolicy<Raw> {
 }
 export type CachePolicies = { [Name in CacheEntityName]?: CachePolicy<CacheEntityTypes[Name]> };
 
-export function withPolicy<Raw>(cache: EntityCache<Raw>, policy: CachePolicy<Raw>): EntityCache<Raw>;
+export function withPolicy<Raw>(
+  cache: EntityCache<Raw>,
+  policy: CachePolicy<Raw>,
+): EntityCache<Raw>;
 ```
 
 `withPolicy` wraps `set` and `upsert` (for `upsert` the filter/ttl are evaluated on the merged value; a filtered-out upsert deletes the key and still returns `{ existing, added }` so events keep their data). It preserves `synchronous`, iteration and `deleteGuild` of the wrapped store.
@@ -131,7 +138,8 @@ export interface CacheOperationResult {
 }
 ```
 
-  Bulk ops (`deletePrefix`, `deleteWhere`) report one `delete` result per removed key when they enumerate; `deleteGuild` reports none.
+Bulk ops (`deletePrefix`, `deleteWhere`) report one `delete` result per removed key when they enumerate; `deleteGuild` reports none.
+
 - `applyGatewayDispatch` returns the same results. `attachCacheToGateway` is unchanged in behaviour.
 
 ## 2. Gateway managers
