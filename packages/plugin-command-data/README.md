@@ -25,6 +25,10 @@ and opt-in: nothing is mounted until you add the plugin.
 Both paths sit under the `prefix` of the API server. It requires `@wolfstar/http-framework` 6.4.0 or
 later and `@wolfstar/plugin-api` 4.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

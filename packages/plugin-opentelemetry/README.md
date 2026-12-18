@@ -20,6 +20,12 @@ Two parts, used together or apart:
 - **A plugin**, `@wolfstar/plugin-opentelemetry/plugin`, that opens one span per interaction, so the `pg`, `ioredis` or
   `undici` spans of a command have the command as their parent instead of floating in the trace of the HTTP request.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ⚠️. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
+With Nitro, start the preload with `node --import @wolfstar/plugin-opentelemetry/preload .output/server/index.mjs`. Nitro bundles libraries such as `ioredis` into the output, so the automatic instrumentation does not patch them and they get no spans.
+
 ## Installation
 
 ```bash
