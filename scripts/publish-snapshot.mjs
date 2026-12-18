@@ -34,4 +34,4 @@ if (!(await hasPendingChangesets())) {
 
 run("changeset", ["version", "--snapshot", "next"]);
 run("pnpm", ["build"]);
-publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip" });
+publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip", snapshotOnly: true });
