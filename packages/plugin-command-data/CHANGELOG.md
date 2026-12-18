@@ -1,5 +1,11 @@
 # @wolfstar/plugin-command-data
 
+## 0.1.1
+
+### Patch Changes
+
+- [#346](https://github.com/wolfstar-project/plugins/pull/346) [`9369d98`](https://github.com/wolfstar-project/plugins/commit/9369d983c22ae93958670ec57675b24c075a9454) - fix: accept `@wolfstar/plugin-api` 5 as the peer, not 4. The package builds and tests against `plugin-api` 5, and the `^4.0.0` range made an install with the current `plugin-api` fail on the peer.
+
 ## 0.1.0
 
 ### Minor Changes

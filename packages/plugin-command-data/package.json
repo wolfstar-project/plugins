@@ -1,6 +1,6 @@
 {
   "name": "@wolfstar/plugin-command-data",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Plugin for @wolfstar/http-framework exposing local and deployed application command data over an authenticated, read-only HTTP API",
   "keywords": [
     "application-commands",
