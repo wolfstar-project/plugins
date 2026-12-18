@@ -21,6 +21,12 @@ It merges two upstream implementations:
 
 Interactions arrive over HTTP as raw payloads, so every helper operates on `discord-api-types` structures instead of `discord.js` class instances.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
+In a Nitro build, set `defaultLanguageDirectory` to `.output/locales`, the copy `stars build` makes.
+
 ## Installation
 
 ```bash

@@ -28,6 +28,10 @@ Swapping the store never changes the call sites:
 | `createRedisCache`    | Redis     | Per-entity TTL, optional gzip or brotli compression  |
 | your own              | anything  | Implement `Cache`, every method may return a promise |
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

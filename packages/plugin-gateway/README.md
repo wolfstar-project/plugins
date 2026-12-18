@@ -29,6 +29,10 @@ store, and fetch missing data through `@discordjs/core`. The same core API is av
 > A gateway connection is long-lived: a `GatewayClient` needs a persistent process, unlike a bot
 > only serving HTTP interactions.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

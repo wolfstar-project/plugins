@@ -24,6 +24,10 @@ and unlike a naive `XREAD` without a consumer group, workers share the load inst
 receiving every message. A listener that throws leaves its entry pending: it is redelivered the next
 time a consumer of the same name starts.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

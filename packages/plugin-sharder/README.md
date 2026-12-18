@@ -36,6 +36,10 @@ a shard runs any script using `ShardClient`, so it works with `@wolfstar/plugin-
 | `MessageHandler`     | How packets are serialized: `"json"` (default), `"v8"`, `"raw"`, or your own                       |
 | `MessageTransformer` | How serialized packets are transformed, composable: `"gzip"`, `"brotli"`, or your own (encryption) |
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro ❌. The shard manager starts the entry again in `node:cluster` workers, which a Nitro server does not support ([stars-components#470](https://github.com/wolfstar-project/stars-components/issues/470)).
+
 ## Installation
 
 ```bash

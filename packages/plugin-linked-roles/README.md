@@ -28,6 +28,10 @@ single use and short lived: a callback with a missing, forged, mismatched, expir
 
 It requires `@wolfstar/http-framework` 6.1.0 or later.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

@@ -18,6 +18,12 @@
 Audio players, encryption and Opus setup stay with `@discordjs/voice`. HTTP-only Workers have no
 gateway, so they are out of scope.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
+Under Nitro the plugin builds and starts, but a voice connection is not verified yet.
+
 ## Installation
 
 ```sh

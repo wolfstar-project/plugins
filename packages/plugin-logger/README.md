@@ -23,6 +23,10 @@ nothing that already writes through `container.logger` needs to change.
 It supersedes [`@wolfstar/logger`](https://www.npmjs.com/package/@wolfstar/logger), which is
 deprecated.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

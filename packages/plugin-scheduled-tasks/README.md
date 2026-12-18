@@ -21,6 +21,10 @@ survive a restart and are shared by every process of the bot.
 
 It requires `@wolfstar/http-framework` 6.1.0 or later and a Redis server.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
 ## Installation
 
 ```bash

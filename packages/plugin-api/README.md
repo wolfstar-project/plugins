@@ -21,6 +21,12 @@ It is intentionally independent from `Client#server` (the interactions webhook):
 claims every path on its port and 404s anything that doesn't match, so this plugin binds its own
 `Server` on a separate port instead of trying to share the same listener.
 
+## Build tools
+
+`tsdown` ✅, `vite` ✅, Nitro (`vite-nitro`, `node-server` preset) ✅. Nitro needs `@wolfstar/http-framework` 7.3 or later.
+
+The API server listens on its own port, next to the Nitro server. A Nitro build has no `routes` directory to scan: load each route with `container.stores.loadPiece`, with its path and methods in the `route` and `methods` options.
+
 ## Installation
 
 ```bash
