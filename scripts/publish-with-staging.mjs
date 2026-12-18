@@ -118,6 +118,40 @@ export function splitPlan(plan, newPackages, tag, deferred = new Set()) {
 }
 
 /**
+ * Whether a release is a snapshot of `tag` (`1.2.3-next-20260816123456`), not a real version.
+ *
+ * @param {Release} release
+ * @param {string} tag
+ * @returns {boolean}
+ */
+function isSnapshotOf(release, tag) {
+  return release.version.includes(`-${tag}-`);
+}
+
+/**
+ * Keeps only the `tag` snapshots of a publish plan, and names the `publish` releases it drops.
+ *
+ * `changeset version --snapshot` rewrites only the packages with a pending changeset. A real version
+ * that a failed release left unpublished stays in the plan, so a snapshot publish would release it
+ * under the snapshot dist-tag, with no git tag. The release job would then find it on npm and never
+ * move `latest` to it.
+ *
+ * @param {Release[][]} plan
+ * @param {string} tag
+ * @returns {{ plan: Release[][], dropped: Release[] }}
+ */
+export function snapshotPlan(plan, tag) {
+  const isDropped = (/** @type {Release} */ release) =>
+    release.kind === "publish" && !isSnapshotOf(release, tag);
+  return {
+    plan: plan
+      .map((chunk) => chunk.filter((release) => !isDropped(release)))
+      .filter((chunk) => chunk.length > 0),
+    dropped: plan.flat().filter(isDropped),
+  };
+}
+
+/**
  * Builds a child-process environment without `NPM_STAGE_TOKEN` or `NODE_AUTH_TOKEN`, merging
  * `extra` only when explicitly requested (the one `--stage` invocation).
  *
@@ -224,9 +258,10 @@ function packPlan(plan, dir) {
  * Publisher and lets a later run publish it directly. A new package is staged with the token in
  * `NPM_STAGE_TOKEN` only, never with the one the other packages are published with (none: OIDC).
  *
- * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', build?: boolean, dependencies?: ReadonlyMap<string, ReadonlySet<string>> }} [options] `newPackages`
+ * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', snapshotOnly?: boolean, build?: boolean, dependencies?: ReadonlyMap<string, ReadonlySet<string>> }} [options] `newPackages`
  * `skip` leaves a new package out instead of staging it (what a `@next` snapshot does: it would pile up
- * one staged version per push). `build` runs `pnpm build` after stripping `NPM_STAGE_TOKEN`.
+ * one staged version per push). `snapshotOnly` publishes only the snapshots of `tag`, see
+ * {@link snapshotPlan}. `build` runs `pnpm build` after stripping `NPM_STAGE_TOKEN`.
  * `dependencies` replaces what is read from `packages/*`/package.json (for tests). A package that needs a
  * new package is deferred with it, see {@link deferredDependents}.
  * @returns {void}
@@ -235,6 +270,7 @@ export function publishWithStaging({
   tag,
   gitTag = true,
   newPackages = "stage",
+  snapshotOnly = false,
   build = false,
   dependencies,
 } = {}) {
@@ -251,7 +287,15 @@ export function publishWithStaging({
   try {
     runOrExit("changeset", ["publish-plan", "--output", planFile]);
     /** @type {Release[][]} */
-    const plan = JSON.parse(readFileSync(new URL(planFile, rootDir), "utf8")).plan;
+    const fullPlan = JSON.parse(readFileSync(new URL(planFile, rootDir), "utf8")).plan;
+    const { plan, dropped } =
+      snapshotOnly && tag ? snapshotPlan(fullPlan, tag) : { plan: fullPlan, dropped: [] };
+    if (dropped.length > 0) {
+      const droppedList = dropped.map((release) => `${release.name}@${release.version}`).join(", ");
+      console.log(
+        `::warning::Leaving releases that are not \`${tag}\` snapshots to the release job: ${droppedList}`,
+      );
+    }
 
     const names = [
       ...new Set(
@@ -268,7 +312,8 @@ export function publishWithStaging({
       ...(tag ? ["--tag", tag] : []),
       ...(gitTag ? [] : ["--no-git-tag"]),
     ];
-    if (isNew.size === 0) {
+    // A plain `changeset publish` computes its own plan, so it suits only an unfiltered one.
+    if (isNew.size === 0 && dropped.length === 0) {
       runPublishWithRetry("changeset", publishArgs, { env: envWithoutTokens() });
       return;
     }
@@ -283,7 +328,9 @@ export function publishWithStaging({
     }
     let stageStatus = 0;
 
-    if (newPackages === "skip") {
+    if (isNew.size === 0) {
+      // Nothing to stage: the plan was only filtered.
+    } else if (newPackages === "skip") {
       console.log(`::notice::Skipping packages that have no release on npm yet: ${newList}`);
     } else if (!token) {
       console.log(

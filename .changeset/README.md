@@ -182,6 +182,11 @@ Snapshot publish is skipped when the push commit message contains `chore: versio
 fails with exit code 1 in that case (v3 behaviour) so that a no-op version step can never be
 followed by a publish that tags already-released versions as `next`.
 
+The snapshot publishes only `-next-` versions. `changeset version --snapshot` rewrites only the packages
+with a pending changeset, so a real version that a failed release left unpublished stays in the publish
+plan. The script leaves that version to the `release` job and logs a warning. Published as a snapshot, it
+would sit under `next` with no git tag, and the `release` job would never move `latest` to it.
+
 No manual action is needed. Consumers can install the latest canary via:
 
 ```sh

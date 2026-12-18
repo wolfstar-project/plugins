@@ -367,6 +367,46 @@ describe("publishWithStaging", () => {
     ).toHaveLength(0);
   });
 
+  it("leaves a real version a failed release left unpublished out of the @next snapshot", () => {
+    const { calls, packedPlans } = mockChildCommands({
+      plan: [
+        [makePublishRelease("@wolfstar/changed", "1.0.1-next-123")],
+        [makePublishRelease("@wolfstar/leftover", "2.0.0")],
+      ],
+      versionsByPackage: {
+        "@wolfstar/changed": ["1.0.0"],
+        "@wolfstar/leftover": ["1.9.0"],
+      },
+    });
+
+    publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip", snapshotOnly: true });
+
+    expect(logSpy).toHaveBeenCalledWith(
+      "::warning::Leaving releases that are not `next` snapshots to the release job: @wolfstar/leftover@2.0.0",
+    );
+    const publishCalls = calls.filter(
+      (call) => call.command === "changeset" && call.args[0] === "publish",
+    );
+    expect(publishCalls).toHaveLength(1);
+    expect(publishCalls[0]?.args).toContain("--from-pack-dir");
+    expect(packedPlans["node_modules/.cache/publish-with-staging/direct"]?.plan).toEqual([
+      [makePublishRelease("@wolfstar/changed", "1.0.1-next-123", "next")],
+    ]);
+  });
+
+  it("publishes nothing when the @next snapshot plan holds only real versions", () => {
+    const { calls } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/leftover", "2.0.0")]],
+      versionsByPackage: { "@wolfstar/leftover": ["1.9.0"] },
+    });
+
+    publishWithStaging({ tag: "next", gitTag: false, newPackages: "skip", snapshotOnly: true });
+
+    expect(
+      calls.filter((call) => call.command === "changeset" && call.args[0] === "publish"),
+    ).toHaveLength(0);
+  });
+
   it("still publishes existing packages before exiting non-zero if staging fails", () => {
     process.env.NPM_STAGE_TOKEN = "npm_stage_secret";
 
