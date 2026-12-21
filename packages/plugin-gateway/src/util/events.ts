@@ -1,5 +1,6 @@
 import type { Collection } from "@discordjs/collection";
 import type {
+  APIApplicationCommandPermission,
   GatewayChannelPinsUpdateDispatchData,
   GatewayDispatchPayload,
   GatewayGuildDeleteDispatchData,
@@ -94,6 +95,29 @@ export interface MessageReactionEventDetails {
    * Whether the reaction is a super reaction.
    */
   burst: boolean;
+}
+
+/**
+ * The permissions of an application command after an update, carried by the `applicationCommandPermissionsUpdate`
+ * event. The same shape as discord.js's event.
+ */
+export interface ApplicationCommandPermissionsUpdateData {
+  /**
+   * The permissions of the command, or of every command of the application when `id` is the application ID.
+   */
+  permissions: APIApplicationCommandPermission[];
+  /**
+   * The ID of the command, or of the application for its default permissions.
+   */
+  id: string;
+  /**
+   * The ID of the guild the permissions apply in.
+   */
+  guildId: string;
+  /**
+   * The ID of the application the command belongs to.
+   */
+  applicationId: string;
 }
 
 /**
@@ -400,6 +424,11 @@ export interface GatewayEventMap {
    */
   subscriptionDelete: [subscription: Subscription];
   /**
+   * Emitted when the permissions of an application command change in a guild. The new permissions are written to the
+   * cache first, so `ApplicationCommandPermissionsManager#fetch` reads them.
+   */
+  applicationCommandPermissionsUpdate: [data: ApplicationCommandPermissionsUpdateData];
+  /**
    * Emitted when a member joins, leaves, or moves between voice channels, or changes their voice settings.
    */
   voiceStateUpdate: [oldState: VoiceState | null, newState: VoiceState];
@@ -559,6 +588,7 @@ export enum GatewayEvents {
   SubscriptionCreate = "subscriptionCreate",
   SubscriptionUpdate = "subscriptionUpdate",
   SubscriptionDelete = "subscriptionDelete",
+  ApplicationCommandPermissionsUpdate = "applicationCommandPermissionsUpdate",
   VoiceStateUpdate = "voiceStateUpdate",
   VoiceChannelStatusUpdate = "voiceChannelStatusUpdate",
   VoiceChannelStartTimeUpdate = "voiceChannelStartTimeUpdate",

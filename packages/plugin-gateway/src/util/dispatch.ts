@@ -658,6 +658,18 @@ export const DispatchHandlers: { [Type in GatewayDispatchEvents]?: AnyDispatchHa
     build: async (client, data) => [await client.application.entitlements._build(data)],
   },
 
+  [GatewayDispatchEvents.ApplicationCommandPermissionsUpdate]: {
+    event: GatewayEvents.ApplicationCommandPermissionsUpdate,
+    build: (_client, data) => [
+      {
+        permissions: data.permissions,
+        id: data.id,
+        guildId: data.guild_id,
+        applicationId: data.application_id,
+      },
+    ],
+  },
+
   [GatewayDispatchEvents.SubscriptionCreate]: {
     event: GatewayEvents.SubscriptionCreate,
     build: (client, data) => [subscriptionOf(client, data)],

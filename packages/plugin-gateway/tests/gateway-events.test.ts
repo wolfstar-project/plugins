@@ -94,6 +94,7 @@ const eventMapKeys: Record<GatewayEventName, true> = {
   subscriptionCreate: true,
   subscriptionUpdate: true,
   subscriptionDelete: true,
+  applicationCommandPermissionsUpdate: true,
   voiceStateUpdate: true,
   voiceChannelStatusUpdate: true,
   voiceChannelStartTimeUpdate: true,
