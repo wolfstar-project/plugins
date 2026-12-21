@@ -56,10 +56,10 @@
   "devDependencies": {
     "@redstardev/unplugin-version-injector": "^0.0.2",
     "@sapphire/pieces": "^5.0.2",
-    "@wolfstar/http-framework": "^7.0.3",
-    "@wolfstar/kit": "^0.3.1",
+    "@wolfstar/http-framework": "^7.1.0",
+    "@wolfstar/kit": "^0.3.4",
     "@wolfstar/plugin-api": "workspace:^",
-    "@wolfstar/schema": "^0.12.2"
+    "@wolfstar/schema": "^0.12.3"
   },
   "peerDependencies": {
     "@wolfstar/http-framework": "^6.1.0 || ^7.0.0",

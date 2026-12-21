@@ -63,16 +63,16 @@
     "@sapphire/pieces": "^5.0.2",
     "@sapphire/result": "^3.1.0",
     "@sapphire/utilities": "^4.0.0",
-    "@wolfstar/i18next-backend": "^2.1.1",
+    "@wolfstar/i18next-backend": "^2.1.2",
     "chokidar": "^6.0.1",
     "discord-api-types": "^0.38.62",
-    "i18next": "^27.2.12"
+    "i18next": "^27.2.13"
   },
   "devDependencies": {
-    "@wolfstar/http-framework": "^7.0.3",
-    "@wolfstar/i18next-type-generator": "3.1.9",
-    "@wolfstar/kit": "^0.3.1",
-    "@wolfstar/schema": "^0.12.2"
+    "@wolfstar/http-framework": "^7.1.0",
+    "@wolfstar/i18next-type-generator": "3.1.10",
+    "@wolfstar/kit": "^0.3.4",
+    "@wolfstar/schema": "^0.12.3"
   },
   "peerDependencies": {
     "@wolfstar/http-framework": "^6.1.0 || ^7.0.0",
