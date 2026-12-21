@@ -1,5 +1,11 @@
 # @wolfstar/plugin-cache
 
+## 0.10.1
+
+### Patch Changes
+
+- [#356](https://github.com/wolfstar-project/plugins/pull/356) [`49d7b5d`](https://github.com/wolfstar-project/plugins/commit/49d7b5db72c816184936e60819b4b3e4d57ba5c5) - Write a guild from `GUILD_CREATE` as available when Discord omits `unavailable`. A cache that merges its entries kept the flag that `READY` set, so `guild.available` stayed `false`. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 0.10.0
 
 ### Minor Changes
