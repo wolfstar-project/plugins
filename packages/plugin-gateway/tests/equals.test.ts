@@ -377,6 +377,26 @@ describe("Embed#equals", () => {
     expect(base.equals({ ...raw, image: { url: "https://example.com/a.png" } })).toBe(false);
     expect(base.equals({ ...raw, fields: [{ name: "n", value: "v", inline: true }] })).toBe(false);
     expect(base.equals({ ...raw, provider: { name: "p" } })).toBe(false);
+    expect(base.equals({ ...raw, audio: { url: "https://example.com/a.mp3" } })).toBe(false);
     expect(base.equals(null)).toBe(false);
+  });
+});
+
+describe("Embed#audio", () => {
+  test("GIVEN an embed with audio THEN it is camel-cased, null fields included", () => {
+    const embed = new Embed({
+      audio: {
+        url: "https://example.com/a.mp3",
+        proxy_url: "https://proxy/a.mp3",
+        content_type: "audio/mpeg",
+      },
+    });
+    expect(embed.audio).toEqual({
+      url: "https://example.com/a.mp3",
+      proxyURL: "https://proxy/a.mp3",
+      contentType: "audio/mpeg",
+      description: null,
+    });
+    expect(new Embed({ title: "a" }).audio).toBeNull();
   });
 });
