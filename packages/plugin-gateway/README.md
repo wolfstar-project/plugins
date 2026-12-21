@@ -116,9 +116,11 @@ client.on(GatewayEvents.MessageCreate, (message) => console.log(message.content)
 | `shardReady`                                               | `shardId`, `user`                                       |
 | `clientReady`                                              | `client` — once, see below                              |
 | `shardResume` / `shardClose` / `shardError`                | `shardId` / `shardId, code` / `error, shardId`          |
+| `debug`                                                    | `message` — gateway debug output, per shard             |
 | `guildCreate`                                              | `guild`                                                 |
 | `guildUpdate`                                              | `oldGuild \| null`, `newGuild`                          |
 | `guildDelete`                                              | `guild \| null`, `data`                                 |
+| `guildAvailable` / `guildUnavailable`                      | `guild` — see below                                     |
 | `channelCreate` / `channelDelete`                          | `channel`                                               |
 | `channelUpdate`                                            | `oldChannel \| null`, `newChannel`                      |
 | `threadCreate` / `threadUpdate` / `threadDelete`           | same shapes as channels                                 |
@@ -147,6 +149,7 @@ client.on(GatewayEvents.MessageCreate, (message) => console.log(message.content)
 | `inviteDelete`                                             | `invite \| null`, `data`                                |
 | `voiceStateUpdate`                                         | `oldState \| null`, `newState`                          |
 | `voiceChannelStatusUpdate` / `voiceChannelStartTimeUpdate` | `oldChannel`, `newChannel`                              |
+| `voiceChannelEffectSend`                                   | `effect` (a `VoiceChannelEffect`)                       |
 | `channelInfo`                                              | `channels`, `guild \| null`                             |
 | `presenceUpdate`                                           | `oldPresence \| null`, `newPresence`                    |
 | `guildScheduledEventCreate` / `guildScheduledEventDelete`  | `event`                                                 |
@@ -169,10 +172,19 @@ client.on(GatewayEvents.MessageCreate, (message) => console.log(message.content)
 | `integrationDelete`                                        | `integration \| null`, `data`                           |
 | `entitlementCreate` / `entitlementDelete`                  | `entitlement`                                           |
 | `entitlementUpdate`                                        | `oldEntitlement \| null`, `newEntitlement`              |
+| `subscriptionCreate` / `subscriptionDelete`                | `subscription`                                          |
+| `subscriptionUpdate`                                       | `oldSubscription \| null`, `newSubscription`            |
+| `applicationCommandPermissionsUpdate`                      | `{ permissions, id, guildId, applicationId }`           |
 
 The previous state of update events and the entity of delete events come from the cache, and are
 `null` when it was not cached (or when the client has no cache). `data` is the raw dispatch data,
 which always identifies the deleted entity.
+
+`guildAvailable` follows `guildCreate` when the cache held the guild as unavailable: after an outage, and at startup
+for each guild `READY` lists. `guildUnavailable` follows `guildDelete` when a cached guild has an outage. Unlike
+discord.js, `guildCreate` and `guildDelete` are still emitted in both cases, and both events need a cache. The role
+events keep the names `guildRoleCreate`, `guildRoleUpdate` and `guildRoleDelete`; discord.js calls them `roleCreate`,
+`roleUpdate` and `roleDelete`.
 
 `clientReady` is emitted once, like discord.js's `Client#clientReady`: after every shard this client manages has
 connected, and every guild `READY` listed as initially unavailable became available (or `waitGuildTimeout`, `15_000`
