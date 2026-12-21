@@ -130,8 +130,13 @@ export interface GuildEditOptions {
  * their own entity caches and exposed by the client's managers, e.g. `client.members.fetch(guild.id, userId)`. The
  * guild-scoped ones discord.js exposes on the guild itself (`emojis`, `stickers`, `invites`) are here too.
  */
+const kVanityURLUses: unique symbol = Symbol("wolfstar.structures.vanityURLUses");
+
 export class Guild extends AnonymousGuild<CacheEntityTypes["guilds"]> {
   declare public [kRelations]: GuildRelations;
+
+  // Not part of the guild payload: only fetchVanityData reads it, so it stays off the data and the cache.
+  declare private [kVanityURLUses]: number | undefined;
 
   /**
    * @param data The raw guild.
@@ -704,11 +709,21 @@ export class Guild extends AnonymousGuild<CacheEntityTypes["guilds"]> {
   }
 
   /**
-   * Fetches the vanity URL of this guild, patching {@link AnonymousGuild.vanityURLCode} in place.
+   * How many times the vanity URL was used, like discord.js's `Guild#vanityURLUses`. `null` until
+   * {@link Guild.fetchVanityData} reads it on this instance.
+   */
+  public get vanityURLUses(): number | null {
+    return this[kVanityURLUses] ?? null;
+  }
+
+  /**
+   * Fetches the vanity URL of this guild, patching {@link AnonymousGuild.vanityURLCode} and setting
+   * {@link Guild.vanityURLUses} in place.
    */
   public async fetchVanityData(): Promise<RESTGetAPIGuildVanityUrlResult> {
     const data = await this.client.guilds.fetchVanityData(this.id);
     this[kPatch]({ vanity_url_code: data.code });
+    this[kVanityURLUses] = data.uses;
     return data;
   }
 

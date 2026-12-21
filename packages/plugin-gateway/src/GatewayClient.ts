@@ -9,7 +9,7 @@ import {
   type ShardRange,
 } from "@discordjs/ws";
 import { Client as DiscordCoreClient, type API } from "@discordjs/core";
-import type { REST } from "@discordjs/rest";
+import { DefaultRestOptions, makeURLSearchParams, type REST } from "@discordjs/rest";
 import { Client, container, type ClientOptions } from "@wolfstar/http-framework";
 import {
   applyGatewayDispatch,
@@ -29,6 +29,8 @@ import {
   GatewayDispatchEvents,
   GatewayIntentBits,
   GatewayOpcodes,
+  OAuth2Scopes,
+  Routes,
   type APIUser,
   type APIVoiceRegion,
   type GatewayDispatchPayload,
@@ -67,6 +69,9 @@ import type { GatewayClientMessageDefaults } from "./structures/messages/Message
 import type { Partials } from "./util/Partials.js";
 import { GatewaySessionMirror } from "./util/sessions.js";
 import { GatewayTypeError } from "./errors/GatewayError.js";
+import type { GuildPreview } from "./structures/guilds/GuildPreview.js";
+import { resolveId, type IdResolvable } from "./util/channels.js";
+import { PermissionsBitField, type PermissionResolvable } from "./util/PermissionsBitField.js";
 import {
   isPromiseLike,
   refreshRelations,
@@ -360,6 +365,28 @@ export type GatewayClientDestroyHook = () => unknown;
 // the fields of `GatewayClient` exist. See `addDispatchWrapper`: the first added is the outermost.
 const dispatchWrappers = new WeakMap<GatewayClient, readonly DispatchWrapper[]>();
 const destroyHooks = new WeakMap<GatewayClient, Set<GatewayClientDestroyHook>>();
+
+/**
+ * The options of {@link GatewayClient.generateInvite}, like discord.js's `InviteGenerationOptions`.
+ */
+export interface InviteGenerationOptions {
+  /**
+   * The scopes to request. They must include `bot` or `applications.commands`.
+   */
+  scopes: readonly OAuth2Scopes[];
+  /**
+   * The permissions to request. They need the `bot` scope.
+   */
+  permissions?: PermissionResolvable;
+  /**
+   * The guild to select by default.
+   */
+  guild?: IdResolvable;
+  /**
+   * Whether the user cannot change the selected guild.
+   */
+  disableGuildSelect?: boolean;
+}
 
 /**
  * A {@link Client} that, on top of serving HTTP interactions, connects to the Discord gateway, writes every dispatch
@@ -914,6 +941,67 @@ export class GatewayClient extends Client {
   }
 
   /**
+   * Deletes a webhook, like discord.js's `Client#deleteWebhook`.
+   *
+   * @param webhookId The ID of the webhook.
+   * @param options The webhook's token, to delete it without the bot's authorization, and the reason for the audit log.
+   */
+  public deleteWebhook(
+    webhookId: string,
+    options: { token?: string; reason?: string } = {},
+  ): Promise<void> {
+    return this.webhooks.delete(webhookId, options);
+  }
+
+  /**
+   * Fetches the public preview of a guild, like discord.js's `Client#fetchGuildPreview`.
+   *
+   * @param guild The guild, or its ID.
+   */
+  public fetchGuildPreview(guild: IdResolvable): Promise<GuildPreview> {
+    return this.guilds.fetchPreview(resolveId(guild));
+  }
+
+  /**
+   * Builds the URL that adds the bot to a guild, like discord.js's `Client#generateInvite`.
+   *
+   * @param options The scopes, permissions and guild of the invite.
+   * @throws A `GatewayTypeError`: `InvalidMissingScopes` without `bot` or `applications.commands`,
+   * `InvalidScopesWithPermissions` for permissions without `bot`, `InvalidElement` for an unknown scope.
+   */
+  public generateInvite(options: InviteGenerationOptions): string {
+    const { scopes } = options;
+    if (
+      !scopes.some(
+        (scope) => scope === OAuth2Scopes.Bot || scope === OAuth2Scopes.ApplicationsCommands,
+      )
+    ) {
+      throw new GatewayTypeError("InvalidMissingScopes");
+    }
+
+    if (!scopes.includes(OAuth2Scopes.Bot) && options.permissions) {
+      throw new GatewayTypeError("InvalidScopesWithPermissions");
+    }
+
+    const validScopes: readonly string[] = Object.values(OAuth2Scopes);
+    const invalid = scopes.find((scope) => !validScopes.includes(scope));
+    if (invalid) throw new GatewayTypeError("InvalidElement", "Array", "scopes", invalid);
+
+    const query = makeURLSearchParams({
+      client_id: this.application.id,
+      scope: scopes.join(" "),
+      disable_guild_select: options.disableGuildSelect,
+    });
+    if (options.permissions) {
+      const permissions = PermissionsBitField.resolve(options.permissions);
+      if (permissions) query.set("permissions", permissions.toString());
+    }
+
+    if (options.guild) query.set("guild_id", resolveId(options.guild));
+    return `${DefaultRestOptions.api}${Routes.oauth2Authorization()}?${query}`;
+  }
+
+  /**
    * Fetches a guild template by its code. discord.js: `client.fetchGuildTemplate(code)`.
    *
    * @param code The code of the template, or its URL.
@@ -987,6 +1075,14 @@ export class GatewayClient extends Client {
    */
   public get queueStats(): DispatchQueueStats {
     return this.#queue.stats;
+  }
+
+  /**
+   * How long the client has been ready, in milliseconds, like discord.js's `Client#uptime`. `null` until
+   * `clientReady` is first emitted.
+   */
+  public get uptime(): number | null {
+    return this.clientReadyTimestamp === null ? null : Date.now() - this.clientReadyTimestamp;
   }
 
   /**

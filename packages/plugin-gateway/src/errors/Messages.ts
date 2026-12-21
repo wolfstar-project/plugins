@@ -41,6 +41,10 @@ export const GatewayErrorMessages = {
     `Supplied ${name} is not a${an ? "n" : ""} ${expected}.`,
   InvalidElement: (type: string, name: string, element: unknown) =>
     `Supplied ${type} ${name} includes an invalid element: ${String(element)}`,
+  InvalidMissingScopes: "At least one valid scope must be provided for the invite",
+  InvalidScopesWithPermissions: "Permissions cannot be set without the bot scope.",
+  InviteOptionsMissingChannel:
+    "A valid guild channel must be provided when GuildScheduledEvent is EXTERNAL.",
 
   GuildUncached: (guildId: string) => `Guild ${guildId} is not cached`,
   GuildUncachedMe: (guildId: string) => `The client's member in guild ${guildId} is not cached`,

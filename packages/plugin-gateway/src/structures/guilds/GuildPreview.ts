@@ -1,7 +1,7 @@
 import type { BaseImageURLOptions, ImageURLOptions } from "@discordjs/rest";
 import type { APIGuildPreview } from "discord-api-types/v10";
 import { cdn } from "../../util/cdn.js";
-import { GuildEmoji } from "../emojis/GuildEmoji.js";
+import { GuildPreviewEmoji } from "../emojis/GuildPreviewEmoji.js";
 import { Sticker } from "../stickers/Sticker.js";
 import { kData, snowflakeTimestamp, Structure } from "../Structure.js";
 
@@ -45,8 +45,10 @@ export class GuildPreview extends Structure<APIGuildPreview> {
     return this[kData].approximate_presence_count;
   }
 
-  public get emojis(): GuildEmoji[] {
-    return this[kData].emojis.map((emoji) => new GuildEmoji({ ...emoji, guild_id: this.id }));
+  public get emojis(): GuildPreviewEmoji[] {
+    return this[kData].emojis.map(
+      (emoji) => new GuildPreviewEmoji({ ...emoji, id: emoji.id!, guild_id: this.id }),
+    );
   }
 
   public get stickers(): Sticker[] {
