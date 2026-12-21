@@ -1,5 +1,24 @@
 # @wolfstar/plugin-gateway
 
+## 0.19.0
+
+### Minor Changes
+
+- [#358](https://github.com/wolfstar-project/plugins/pull/358) [`ad68daf`](https://github.com/wolfstar-project/plugins/commit/ad68daf48865e5342786b099f301485e281e119a) - Add the collapsible, overflow menu, menu action item and color picker components, like discord.js: `CollapsibleComponent` with its `CollapsibleItem`s, `OverflowMenuComponent` with its `OverflowMenuGroup`s of `MenuActionItemComponent`s, and `ColorPickerComponent`. `createComponent` builds them, and `findComponentByCustomId` searches overflow menus and collapsible items. Add `ThumbnailComponent#size` and `Embed#audio`. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+- [#356](https://github.com/wolfstar-project/plugins/pull/356) [`49d7b5d`](https://github.com/wolfstar-project/plugins/commit/49d7b5db72c816184936e60819b4b3e4d57ba5c5) - Emit the discord.js events that were missing: `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete`, `applicationCommandPermissionsUpdate`, `voiceChannelEffectSend` (with the new `VoiceChannelEffect` structure), `guildAvailable`, `guildUnavailable` and `debug`. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+- [#359](https://github.com/wolfstar-project/plugins/pull/359) [`739fda8`](https://github.com/wolfstar-project/plugins/commit/739fda8f6f70659a037c247c2b9469898ead2dd2) - Add discord.js's channel permission getters. Guild channels get `viewable`, `manageable`, `deletable`, `overwritesFor()`, `memberPermissions()` and `rolePermissions()`. Voice and stage channels get `joinable`, and voice channels get `speakable`. Threads get `viewable`, `manageable`, `editable`, `joinable`, `sendable` and `unarchivable`. Every channel gets `isSendable()`. The getters read the cache like `permissionsFor`: synchronous with a synchronous cache, a promise with an asynchronous store. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+- [#360](https://github.com/wolfstar-project/plugins/pull/360) [`cf107d4`](https://github.com/wolfstar-project/plugins/commit/cf107d4556734ee9691c331ae953190570d9e6e5) - Add discord.js's single members. `GatewayClient` gets `uptime`, `generateInvite()`, `fetchGuildPreview()` and `deleteWebhook()`. `Guild#vanityURLUses`, `GuildScheduledEvent#createInviteURL()` and `setImage()`, `GuildAuditLogsEntry#isAction()`, `Message#actor` and `groupActivityApplication`, `Webhook#isUserCreated()`, `DMChannel#recipientIds` and thread `archivedAt` are new. `messageReactionAdd` details carry `messageAuthorId`.
+
+  Breaking: `ThreadMember#flags` is now a `ThreadMemberFlagsBitField`, not a number. `GuildPreview#emojis` are now `GuildPreviewEmoji`s, with the IDs of their roles and no actions, not `GuildEmoji`s. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+### Patch Changes
+
+- Updated dependencies [[`49d7b5d`](https://github.com/wolfstar-project/plugins/commit/49d7b5db72c816184936e60819b4b3e4d57ba5c5)]:
+  - @wolfstar/plugin-cache@0.10.1
+
 ## 0.18.0
 
 ### Minor Changes

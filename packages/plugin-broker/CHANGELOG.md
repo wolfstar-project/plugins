@@ -1,5 +1,12 @@
 # @wolfstar/plugin-broker
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [[`49d7b5d`](https://github.com/wolfstar-project/plugins/commit/49d7b5db72c816184936e60819b4b3e4d57ba5c5)]:
+  - @wolfstar/plugin-cache@0.10.1
+
 ## 0.11.0
 
 ### Minor Changes
