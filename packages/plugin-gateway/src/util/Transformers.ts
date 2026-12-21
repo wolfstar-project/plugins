@@ -19,6 +19,7 @@ import type {
   APIEmbedImage,
   APIEmbedThumbnail,
   APIEmbedVideo,
+  APIEmbedAudio,
   APIGuildForumDefaultReactionEmoji,
   APIGuildForumTag,
   APIGuildScheduledEventEntityMetadata,
@@ -903,6 +904,16 @@ export interface EmbedAssetData {
 }
 
 /**
+ * The audio of an embed, like discord.js's `EmbedAudioData`.
+ */
+export interface EmbedAudioData {
+  url: string | null;
+  proxyURL: string | null;
+  contentType: string | null;
+  description: string | null;
+}
+
+/**
  * The author of an embed, like discord.js's `EmbedAuthorData`.
  */
 export interface EmbedAuthorData {
@@ -934,6 +945,20 @@ export function transformAPIEmbedAsset(
     proxyURL: asset.proxy_url,
     height: asset.height,
     width: asset.width,
+  };
+}
+
+/**
+ * Transforms an API embed audio to a camel-cased variant, a missing field as `null` like discord.js.
+ *
+ * @param audio The audio to transform.
+ */
+export function transformAPIEmbedAudio(audio: APIEmbedAudio): EmbedAudioData {
+  return {
+    url: audio.url ?? null,
+    proxyURL: audio.proxy_url ?? null,
+    contentType: audio.content_type ?? null,
+    description: audio.description ?? null,
   };
 }
 
