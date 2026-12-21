@@ -176,6 +176,11 @@ export interface GatewayEventMap {
    */
   shardError: [error: Error, shardId: number];
   /**
+   * Emitted for each debug message of the gateway, prefixed with the shard ID, like discord.js's `debug`. The client
+   * also writes it to its logger at the debug level.
+   */
+  debug: [message: string];
+  /**
    * Emitted when a manager's cache read or write fails, e.g. while Redis is unreachable. With the default
    * `cacheErrors: "miss"`, the manager then carries on as if the entry was not cached.
    */
@@ -527,6 +532,7 @@ export enum GatewayEvents {
   ShardResume = "shardResume",
   ShardClose = "shardClose",
   ShardError = "shardError",
+  Debug = "debug",
   CacheError = "cacheError",
   CacheSweep = "cacheSweep",
   GuildCreate = "guildCreate",

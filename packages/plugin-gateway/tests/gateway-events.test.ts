@@ -18,6 +18,7 @@ const eventMapKeys: Record<GatewayEventName, true> = {
   shardResume: true,
   shardClose: true,
   shardError: true,
+  debug: true,
   cacheError: true,
   cacheSweep: true,
   guildCreate: true,

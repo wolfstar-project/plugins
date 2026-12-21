@@ -623,9 +623,11 @@ export class GatewayClient extends Client {
     this.gateway.on(WebSocketShardEvents.Error, (error, shardId) =>
       this.emit("shardError", error, shardId),
     );
-    this.gateway.on(WebSocketShardEvents.Debug, (message, shardId) =>
-      this.logger.debug(`[Gateway] [Shard ${shardId}] ${message}`),
-    );
+    this.gateway.on(WebSocketShardEvents.Debug, (message, shardId) => {
+      const line = `[Gateway] [Shard ${shardId}] ${message}`;
+      this.logger.debug(line);
+      this.emit("debug", line);
+    });
   }
 
   /**
