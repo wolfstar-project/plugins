@@ -33,6 +33,7 @@ import type { GuildAuditLogsEntry } from "../structures/guilds/GuildAuditLogsEnt
 import type { GuildBan } from "../structures/guilds/GuildBan.js";
 import type { GuildScheduledEvent } from "../structures/guilds/GuildScheduledEvent.js";
 import type { Entitlement } from "../structures/monetization/Entitlement.js";
+import type { Subscription } from "../structures/monetization/Subscription.js";
 import type { Integration } from "../structures/guilds/Integration.js";
 import type { SoundboardSound } from "../structures/soundboards/SoundboardSound.js";
 import type { StageInstance } from "../structures/stageInstances/StageInstance.js";
@@ -386,6 +387,19 @@ export interface GatewayEventMap {
    */
   entitlementDelete: [entitlement: Entitlement];
   /**
+   * Emitted when a user subscribes to a SKU of the application.
+   */
+  subscriptionCreate: [subscription: Subscription];
+  /**
+   * Emitted when a subscription changes, e.g. it renews or is canceled. `oldSubscription` is `null` when it was not
+   * cached.
+   */
+  subscriptionUpdate: [oldSubscription: Subscription | null, newSubscription: Subscription];
+  /**
+   * Emitted when a subscription is deleted.
+   */
+  subscriptionDelete: [subscription: Subscription];
+  /**
    * Emitted when a member joins, leaves, or moves between voice channels, or changes their voice settings.
    */
   voiceStateUpdate: [oldState: VoiceState | null, newState: VoiceState];
@@ -542,6 +556,9 @@ export enum GatewayEvents {
   EntitlementCreate = "entitlementCreate",
   EntitlementUpdate = "entitlementUpdate",
   EntitlementDelete = "entitlementDelete",
+  SubscriptionCreate = "subscriptionCreate",
+  SubscriptionUpdate = "subscriptionUpdate",
+  SubscriptionDelete = "subscriptionDelete",
   VoiceStateUpdate = "voiceStateUpdate",
   VoiceChannelStatusUpdate = "voiceChannelStatusUpdate",
   VoiceChannelStartTimeUpdate = "voiceChannelStartTimeUpdate",

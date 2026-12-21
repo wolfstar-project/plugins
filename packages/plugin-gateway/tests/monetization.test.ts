@@ -538,6 +538,50 @@ describe.each(Object.keys(cacheModes) as CacheMode[])(
   },
 );
 
+describe.each(Object.keys(cacheModes) as CacheMode[])(
+  "subscription events with %s cache",
+  (mode) => {
+    const events = ["subscriptionCreate", "subscriptionUpdate", "subscriptionDelete"] as const;
+
+    test("GIVEN the dispatches THEN the events carry the subscriptions, with the cached one as the old state", async () => {
+      const client = createClient(cacheModes[mode]());
+      const calls = record(client, ...events);
+
+      await dispatch(client, GatewayDispatchEvents.SubscriptionCreate, subscriptionData());
+      await dispatch(
+        client,
+        GatewayDispatchEvents.SubscriptionUpdate,
+        subscriptionData({ status: SubscriptionStatus.Ending }),
+      );
+      await dispatch(
+        client,
+        GatewayDispatchEvents.SubscriptionDelete,
+        subscriptionData({ status: SubscriptionStatus.Inactive }),
+      );
+
+      expect(calls.map(([event]) => event)).toEqual([...events]);
+      const [[, created], [, old, updated], [, deleted]] = calls as [
+        [string, Subscription],
+        [string, Subscription | null, Subscription],
+        [string, Subscription],
+      ];
+      expect(created).toBeInstanceOf(Subscription);
+      expect(created.id).toBe(subscriptionId);
+      expect(created.status).toBe(SubscriptionStatus.Active);
+      // The partial cache holds users and guilds only.
+      if (mode === "full" || mode === "collection") {
+        expect(old).toBeInstanceOf(Subscription);
+        expect(old?.status).toBe(SubscriptionStatus.Active);
+      } else {
+        expect(old).toBeNull();
+      }
+      expect(updated.status).toBe(SubscriptionStatus.Ending);
+      expect(deleted.status).toBe(SubscriptionStatus.Inactive);
+      expect(deleted.client).toBe(client);
+    });
+  },
+);
+
 describe("entitlements in an asynchronous store", () => {
   test("GIVEN a Redis cache THEN dispatches and fetches go through the shared store", async () => {
     const redis = new FakeRedis();

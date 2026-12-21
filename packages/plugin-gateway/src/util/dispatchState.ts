@@ -3,6 +3,7 @@ import type { Awaitable } from "@wolfstar/plugin-cache";
 import { GatewayDispatchEvents } from "discord-api-types/v10";
 import type { GatewayClient } from "../GatewayClient.js";
 import { MessageReaction } from "../structures/messages/MessageReaction.js";
+import { Subscription } from "../structures/monetization/Subscription.js";
 import { bindClient } from "../structures/Structure.js";
 
 /**
@@ -154,6 +155,12 @@ export const DispatchStateCodecs: { [Type in GatewayDispatchEvents]?: DispatchSt
   ),
   [GatewayDispatchEvents.UserUpdate]: single((client) => client.users),
   [GatewayDispatchEvents.EntitlementUpdate]: single((client) => client.application.entitlements),
+  // No manager caches subscriptions, so the state is built again without one.
+  [GatewayDispatchEvents.SubscriptionUpdate]: {
+    serialize: (state) => (state === undefined ? undefined : (state as Serializable).toJSON()),
+    revive: (client, state) =>
+      state === undefined ? undefined : bindClient(new Subscription(state as never), client),
+  },
   [GatewayDispatchEvents.GuildEmojisUpdate]: list(
     (client, data) => client.guilds.emojis(data.guild_id),
     (data) => ({ guild_id: data.guild_id }),

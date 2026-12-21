@@ -5,6 +5,7 @@ import {
   type APIPartialEmoji,
   type APIUser,
   type GatewayDispatchPayload,
+  type APISubscription,
   type GatewayMessagePollVoteDispatchData,
 } from "discord-api-types/v10";
 import {
@@ -38,6 +39,7 @@ import { MessageReaction } from "../structures/messages/MessageReaction.js";
 import { Poll } from "../structures/polls/Poll.js";
 import { PollAnswer } from "../structures/polls/PollAnswer.js";
 import { SoundboardSound } from "../structures/soundboards/SoundboardSound.js";
+import { Subscription } from "../structures/monetization/Subscription.js";
 import { ThreadMember } from "../structures/channels/ThreadMember.js";
 import { User } from "../structures/users/User.js";
 import { Typing } from "../structures/channels/Typing.js";
@@ -656,6 +658,24 @@ export const DispatchHandlers: { [Type in GatewayDispatchEvents]?: AnyDispatchHa
     build: async (client, data) => [await client.application.entitlements._build(data)],
   },
 
+  [GatewayDispatchEvents.SubscriptionCreate]: {
+    event: GatewayEvents.SubscriptionCreate,
+    build: (client, data) => [subscriptionOf(client, data)],
+  },
+  [GatewayDispatchEvents.SubscriptionUpdate]: {
+    event: GatewayEvents.SubscriptionUpdate,
+    // `SubscriptionManager` has no cache: the client cache keeps subscriptions, written by `plugin-cache`.
+    before: async (client, data) => {
+      const cached = await client.cache?.subscriptions?.get(data.id);
+      return cached ? subscriptionOf(client, cached) : undefined;
+    },
+    build: (client, data, previous) => [previous ?? null, subscriptionOf(client, data)],
+  },
+  [GatewayDispatchEvents.SubscriptionDelete]: {
+    event: GatewayEvents.SubscriptionDelete,
+    build: (client, data) => [subscriptionOf(client, data)],
+  },
+
   [GatewayDispatchEvents.AutoModerationActionExecution]: {
     event: GatewayEvents.AutoModerationActionExecution,
     build: async (client, data) => {
@@ -786,6 +806,10 @@ export const MultiDispatchHandlers: {
     },
   },
 };
+
+function subscriptionOf(client: GatewayClient, data: APISubscription): Subscription {
+  return bindClient(new Subscription(data), client);
+}
 
 // The change of a voice channel: only a cached one has a previous state to compare the new one with.
 async function voiceChannelChange(
