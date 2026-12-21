@@ -1,6 +1,12 @@
-import type { ChannelType, VideoQualityMode } from "discord-api-types/v10";
+import {
+  PermissionFlagsBits,
+  type ChannelType,
+  type VideoQualityMode,
+} from "discord-api-types/v10";
+import { cacheRead, whenAll, type CacheRead } from "../../../util/cache.js";
 import type { Channel } from "../Channel.js";
 import { kData } from "../../Structure.js";
+import { botPermissionsIn } from "./ChannelPermissionMixin.js";
 import { editChannel } from "./edit.js";
 
 type Data = {
@@ -36,6 +42,26 @@ export class VoiceChannelMixin<Type extends ChannelType = ChannelType> {
 
   public get videoQualityMode(): number | null {
     return (this[kData] as Data).video_quality_mode ?? null;
+  }
+
+  /**
+   * Whether the bot can join the channel, like discord.js's `BaseGuildVoiceChannel#joinable`: `ViewChannel` and
+   * `Connect`. A timed out bot cannot, unless it is an administrator.
+   *
+   * @remarks
+   * Unlike discord.js's `VoiceChannel#joinable`, it does not check that the channel is full: the cache has no index of
+   * the voice states of a channel.
+   *
+   * @throws A `GatewayError`: `GuildUncachedMe` or `GuildUncached` on a cache miss.
+   */
+  public get joinable(): CacheRead<boolean> {
+    return cacheRead(
+      whenAll([botPermissionsIn(this)], ([{ me, permissions }]) => {
+        if (!permissions.has(PermissionFlagsBits.ViewChannel)) return false;
+        if (permissions.has(PermissionFlagsBits.Administrator, false)) return true;
+        return !me.isCommunicationDisabled() && permissions.has(PermissionFlagsBits.Connect, false);
+      }),
+    );
   }
 
   public setBitrate(bitrate: number, reason?: string): Promise<this> {

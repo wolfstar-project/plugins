@@ -2,6 +2,7 @@ import type { Channel as BaseChannelStructure } from "@discordjs/structures";
 import { type ChannelType } from "discord-api-types/v10";
 import { ChannelFlagsBitField } from "../../../util/flags.js";
 import type { ChannelDataType, ChannelRelations } from "../Channel.js";
+import type { TextChannelMixin } from "./TextChannelMixin.js";
 import {
   kData,
   kPatch,
@@ -49,6 +50,13 @@ export class BaseChannelMixin<Type extends ChannelType = ChannelType> {
 
   public get createdAt(): Date {
     return new Date(this.createdTimestamp);
+  }
+
+  /**
+   * Whether messages can be sent to the channel, like discord.js's `BaseChannel#isSendable`.
+   */
+  public isSendable(): this is this & Pick<TextChannelMixin, "send"> {
+    return "send" in this;
   }
 
   public toString(): `<#${string}>` {
