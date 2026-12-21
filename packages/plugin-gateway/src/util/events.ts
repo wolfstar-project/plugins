@@ -1,5 +1,6 @@
 import type { Collection } from "@discordjs/collection";
 import type {
+  APIApplicationCommandPermission,
   GatewayChannelPinsUpdateDispatchData,
   GatewayDispatchPayload,
   GatewayGuildDeleteDispatchData,
@@ -33,6 +34,7 @@ import type { GuildAuditLogsEntry } from "../structures/guilds/GuildAuditLogsEnt
 import type { GuildBan } from "../structures/guilds/GuildBan.js";
 import type { GuildScheduledEvent } from "../structures/guilds/GuildScheduledEvent.js";
 import type { Entitlement } from "../structures/monetization/Entitlement.js";
+import type { Subscription } from "../structures/monetization/Subscription.js";
 import type { Integration } from "../structures/guilds/Integration.js";
 import type { SoundboardSound } from "../structures/soundboards/SoundboardSound.js";
 import type { StageInstance } from "../structures/stageInstances/StageInstance.js";
@@ -49,6 +51,7 @@ import type { ThreadMember } from "../structures/channels/ThreadMember.js";
 import type { Typing } from "../structures/channels/Typing.js";
 import type { User } from "../structures/users/User.js";
 import type { VoiceChannel } from "../structures/channels/VoiceChannel.js";
+import type { VoiceChannelEffect } from "../structures/voice/VoiceChannelEffect.js";
 import type { VoiceState } from "../structures/voice/VoiceState.js";
 import type { SweepableEntityName } from "./Sweepers.js";
 
@@ -93,6 +96,29 @@ export interface MessageReactionEventDetails {
    * Whether the reaction is a super reaction.
    */
   burst: boolean;
+}
+
+/**
+ * The permissions of an application command after an update, carried by the `applicationCommandPermissionsUpdate`
+ * event. The same shape as discord.js's event.
+ */
+export interface ApplicationCommandPermissionsUpdateData {
+  /**
+   * The permissions of the command, or of every command of the application when `id` is the application ID.
+   */
+  permissions: APIApplicationCommandPermission[];
+  /**
+   * The ID of the command, or of the application for its default permissions.
+   */
+  id: string;
+  /**
+   * The ID of the guild the permissions apply in.
+   */
+  guildId: string;
+  /**
+   * The ID of the application the command belongs to.
+   */
+  applicationId: string;
 }
 
 /**
@@ -150,6 +176,11 @@ export interface GatewayEventMap {
    */
   shardError: [error: Error, shardId: number];
   /**
+   * Emitted for each debug message of the gateway, prefixed with the shard ID, like discord.js's `debug`. The client
+   * also writes it to its logger at the debug level.
+   */
+  debug: [message: string];
+  /**
    * Emitted when a manager's cache read or write fails, e.g. while Redis is unreachable. With the default
    * `cacheErrors: "miss"`, the manager then carries on as if the entry was not cached.
    */
@@ -166,6 +197,15 @@ export interface GatewayEventMap {
    * `data.unavailable` is `true`.
    */
   guildDelete: [guild: Guild | null, data: GatewayGuildDeleteDispatchData];
+  /**
+   * Emitted after `guildCreate` when a guild the cache held as unavailable becomes available: after an outage, and at
+   * startup for each guild `READY` lists. It needs a cache, which remembers that the guild was unavailable.
+   */
+  guildAvailable: [guild: Guild];
+  /**
+   * Emitted after `guildDelete` when a cached guild becomes unavailable because of an outage (`data.unavailable`).
+   */
+  guildUnavailable: [guild: Guild];
 
   channelCreate: [channel: AnyChannel];
   channelUpdate: [oldChannel: AnyChannel | null, newChannel: AnyChannel];
@@ -386,9 +426,32 @@ export interface GatewayEventMap {
    */
   entitlementDelete: [entitlement: Entitlement];
   /**
+   * Emitted when a user subscribes to a SKU of the application.
+   */
+  subscriptionCreate: [subscription: Subscription];
+  /**
+   * Emitted when a subscription changes, e.g. it renews or is canceled. `oldSubscription` is `null` when it was not
+   * cached.
+   */
+  subscriptionUpdate: [oldSubscription: Subscription | null, newSubscription: Subscription];
+  /**
+   * Emitted when a subscription is deleted.
+   */
+  subscriptionDelete: [subscription: Subscription];
+  /**
+   * Emitted when the permissions of an application command change in a guild. The new permissions are written to the
+   * cache first, so `ApplicationCommandPermissionsManager#fetch` reads them.
+   */
+  applicationCommandPermissionsUpdate: [data: ApplicationCommandPermissionsUpdateData];
+  /**
    * Emitted when a member joins, leaves, or moves between voice channels, or changes their voice settings.
    */
   voiceStateUpdate: [oldState: VoiceState | null, newState: VoiceState];
+  /**
+   * Emitted when a user sends an emoji reaction or a soundboard sound in a voice channel. Unlike discord.js, it is
+   * emitted when the guild is not cached too, with `effect.guild` set to `null`.
+   */
+  voiceChannelEffectSend: [effect: VoiceChannelEffect];
   /**
    * Emitted when the status of a cached voice channel changes. Not emitted for a channel that is not cached, which
    * leaves nothing to compare the new status with.
@@ -469,11 +532,14 @@ export enum GatewayEvents {
   ShardResume = "shardResume",
   ShardClose = "shardClose",
   ShardError = "shardError",
+  Debug = "debug",
   CacheError = "cacheError",
   CacheSweep = "cacheSweep",
   GuildCreate = "guildCreate",
   GuildUpdate = "guildUpdate",
   GuildDelete = "guildDelete",
+  GuildAvailable = "guildAvailable",
+  GuildUnavailable = "guildUnavailable",
   ChannelCreate = "channelCreate",
   ChannelUpdate = "channelUpdate",
   ChannelDelete = "channelDelete",
@@ -542,7 +608,12 @@ export enum GatewayEvents {
   EntitlementCreate = "entitlementCreate",
   EntitlementUpdate = "entitlementUpdate",
   EntitlementDelete = "entitlementDelete",
+  SubscriptionCreate = "subscriptionCreate",
+  SubscriptionUpdate = "subscriptionUpdate",
+  SubscriptionDelete = "subscriptionDelete",
+  ApplicationCommandPermissionsUpdate = "applicationCommandPermissionsUpdate",
   VoiceStateUpdate = "voiceStateUpdate",
+  VoiceChannelEffectSend = "voiceChannelEffectSend",
   VoiceChannelStatusUpdate = "voiceChannelStatusUpdate",
   VoiceChannelStartTimeUpdate = "voiceChannelStartTimeUpdate",
   ChannelInfo = "channelInfo",

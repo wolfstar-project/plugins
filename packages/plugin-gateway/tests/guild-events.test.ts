@@ -19,6 +19,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   GatewayClient,
   GuildScheduledEvent,
+  type Guild,
   SoundboardSound,
   type GatewayClientOptions,
   type GatewayEventMap,
@@ -26,6 +27,7 @@ import {
   type StageChannel,
   type VoiceChannel,
 } from "../src/index.js";
+import { cacheModes, type CacheMode } from "./fixtures/cacheModes.js";
 
 const guildId = "100000000000000010";
 const channelId = "200000000000000020";
@@ -322,3 +324,104 @@ describe("guild deletion", () => {
     expect(await client.members.cache.getSize()).toBe(0);
   });
 });
+
+describe.each(Object.keys(cacheModes) as CacheMode[])(
+  "guild availability with %s cache",
+  (mode) => {
+    const newGuild = {
+      id: guildId,
+      name: "Pack",
+      channels: [],
+      members: [],
+      roles: [],
+      emojis: [],
+      stickers: [],
+    };
+
+    function recordGuildEvents(client: GatewayClient) {
+      const calls: [string, ...unknown[]][] = [];
+      for (const event of [
+        "guildCreate",
+        "guildAvailable",
+        "guildDelete",
+        "guildUnavailable",
+      ] as const) {
+        client.on(event, (...args: unknown[]) => void calls.push([event, ...args]));
+      }
+      return calls;
+    }
+
+    test("GIVEN a guild READY lists as unavailable THEN its GUILD_CREATE also emits guildAvailable", async () => {
+      const client = createClient(cacheModes[mode]());
+      const calls = recordGuildEvents(client);
+
+      await dispatch(client, GatewayDispatchEvents.Ready, {
+        user,
+        guilds: [{ id: guildId, unavailable: true }],
+        session_id: "s",
+      });
+      await dispatch(client, GatewayDispatchEvents.GuildCreate, newGuild);
+
+      // Without a cache, nothing remembers that READY listed the guild as unavailable.
+      expect(calls.map(([event]) => event)).toEqual(
+        mode === "none" ? ["guildCreate"] : ["guildCreate", "guildAvailable"],
+      );
+      for (const [, guild] of calls) {
+        expect((guild as Guild).id).toBe(guildId);
+        expect((guild as Guild).available).toBe(true);
+      }
+    });
+
+    test("GIVEN a GUILD_CREATE for a guild never cached THEN only guildCreate is emitted", async () => {
+      const client = createClient(cacheModes[mode]());
+      const calls = recordGuildEvents(client);
+
+      await dispatch(client, GatewayDispatchEvents.GuildCreate, newGuild);
+
+      expect(calls.map(([event]) => event)).toEqual(["guildCreate"]);
+    });
+
+    test("GIVEN an outage of a cached guild THEN guildDelete and guildUnavailable are emitted", async () => {
+      const client = createClient(cacheModes[mode]());
+      await dispatch(client, GatewayDispatchEvents.GuildCreate, newGuild);
+      const calls = recordGuildEvents(client);
+
+      await dispatch(client, GatewayDispatchEvents.GuildDelete, { id: guildId, unavailable: true });
+
+      expect(calls.map(([event]) => event)).toEqual(
+        mode === "none" ? ["guildDelete"] : ["guildDelete", "guildUnavailable"],
+      );
+      if (mode !== "none") {
+        const unavailable = calls[1]![1] as Guild;
+        expect(unavailable.id).toBe(guildId);
+        expect(unavailable.available).toBe(false);
+      }
+
+      // The guild comes back.
+      const mark = calls.length;
+      await dispatch(client, GatewayDispatchEvents.GuildCreate, newGuild);
+      expect(calls.slice(mark).map(([event]) => event)).toEqual(
+        mode === "none" ? ["guildCreate"] : ["guildCreate", "guildAvailable"],
+      );
+    });
+
+    test("GIVEN an outage of an uncached guild THEN only guildDelete is emitted", async () => {
+      const client = createClient(cacheModes[mode]());
+      const calls = recordGuildEvents(client);
+
+      await dispatch(client, GatewayDispatchEvents.GuildDelete, { id: guildId, unavailable: true });
+
+      expect(calls.map(([event]) => event)).toEqual(["guildDelete"]);
+    });
+
+    test("GIVEN the bot leaves a cached guild THEN only guildDelete is emitted", async () => {
+      const client = createClient(cacheModes[mode]());
+      await dispatch(client, GatewayDispatchEvents.GuildCreate, newGuild);
+      const calls = recordGuildEvents(client);
+
+      await dispatch(client, GatewayDispatchEvents.GuildDelete, { id: guildId });
+
+      expect(calls.map(([event]) => event)).toEqual(["guildDelete"]);
+    });
+  },
+);
