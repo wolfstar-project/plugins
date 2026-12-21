@@ -1,4 +1,7 @@
-import type { ChannelType } from "discord-api-types/v10";
+import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
+import { cacheRead, whenAll, type CacheRead } from "../../../util/cache.js";
+import type { Awaitable } from "@wolfstar/plugin-cache";
+import { botPermissionsIn } from "./ChannelPermissionMixin.js";
 import type { Channel, ChannelDataType } from "../Channel.js";
 import type { ThreadAutoArchiveDuration } from "discord-api-types/v10";
 import { ThreadChannelMemberManager } from "../../../managers/ThreadChannelMemberManager.js";
@@ -20,6 +23,36 @@ type Data = {
 const kArchiveTimestamp: unique symbol = Symbol.for(
   "wolfstar.structures.archiveTimestamp",
 ) as never;
+
+/**
+ * What the thread permission getters read: the bot's permissions in the parent channel, and the thread's state.
+ */
+interface ThreadAccess {
+  can(permission: bigint): boolean;
+  administrator: boolean;
+  timedOut: boolean;
+  archived: boolean;
+  locked: boolean;
+  joined: boolean;
+  private: boolean;
+}
+
+function threadManageable(access: ThreadAccess): boolean {
+  return (
+    access.administrator || (!access.timedOut && access.can(PermissionFlagsBits.ManageThreads))
+  );
+}
+
+function threadSendable(access: ThreadAccess): boolean {
+  if (access.administrator) return true;
+  const manageable = threadManageable(access);
+  return (
+    !(access.archived && access.locked && !manageable) &&
+    (!access.private || access.joined || manageable) &&
+    access.can(PermissionFlagsBits.SendMessagesInThreads) &&
+    !access.timedOut
+  );
+}
 
 export interface ThreadChannelMixin<Type extends ChannelType = ChannelType> extends Channel<Type> {}
 
@@ -83,6 +116,74 @@ export class ThreadChannelMixin<Type extends ChannelType = ChannelType> {
   }
 
   /**
+   * Whether the bot can see the thread, like discord.js's `ThreadChannel#viewable`: `ViewChannel` in the parent.
+   *
+   * @throws A `GatewayError`: `GuildUncachedMe`, `ChannelUncached` or `GuildUncached` on a cache miss.
+   */
+  public get viewable(): CacheRead<boolean> {
+    return this.readAccess((access) => access.can(PermissionFlagsBits.ViewChannel));
+  }
+
+  /**
+   * Whether the bot can manage the thread, like discord.js's `ThreadChannel#manageable`: `ManageThreads`. A timed out
+   * bot cannot, unless it is an administrator. It throws like {@link ThreadChannelMixin.viewable}.
+   */
+  public get manageable(): CacheRead<boolean> {
+    return this.readAccess(threadManageable);
+  }
+
+  /**
+   * Whether the bot can edit the thread, like discord.js's `ThreadChannel#editable`: it started the thread (and joined
+   * it, for a private one), or it is {@link ThreadChannelMixin.manageable}. It throws like
+   * {@link ThreadChannelMixin.viewable}.
+   */
+  public get editable(): CacheRead<boolean> {
+    const client = this.client;
+    const ownsThread = (this[kData] as Data).owner_id === (client.user?.id ?? client.id);
+    return this.readAccess(
+      (access) => (ownsThread && (!access.private || access.joined)) || threadManageable(access),
+    );
+  }
+
+  /**
+   * Whether the bot can join the thread, like discord.js's `ThreadChannel#joinable`: it is not archived, the bot is
+   * not a member, and it has `ViewChannel`, or `ManageThreads` for a private thread. It throws like
+   * {@link ThreadChannelMixin.viewable}.
+   */
+  public get joinable(): CacheRead<boolean> {
+    return this.readAccess(
+      (access) =>
+        !access.archived &&
+        !access.joined &&
+        access.can(
+          access.private ? PermissionFlagsBits.ManageThreads : PermissionFlagsBits.ViewChannel,
+        ),
+    );
+  }
+
+  /**
+   * Whether the bot can send messages in the thread, like discord.js's `ThreadChannel#sendable`:
+   * `SendMessagesInThreads`, `ManageThreads` for an archived and locked thread, and membership or `ManageThreads`
+   * for a private one. A timed out bot cannot, unless it is an administrator. It throws like
+   * {@link ThreadChannelMixin.viewable}.
+   */
+  public get sendable(): CacheRead<boolean> {
+    return this.readAccess(threadSendable);
+  }
+
+  /**
+   * Whether the bot can unarchive the thread, like discord.js's `ThreadChannel#unarchivable`: it is archived and
+   * {@link ThreadChannelMixin.sendable}, and not locked unless the bot is {@link ThreadChannelMixin.manageable}. It
+   * throws like {@link ThreadChannelMixin.viewable}.
+   */
+  public get unarchivable(): CacheRead<boolean> {
+    return this.readAccess(
+      (access) =>
+        access.archived && threadSendable(access) && (!access.locked || threadManageable(access)),
+    );
+  }
+
+  /**
    * The members of the thread.
    */
   public get members(): ThreadChannelMemberManager {
@@ -143,5 +244,21 @@ export class ThreadChannelMixin<Type extends ChannelType = ChannelType> {
     const { owner_id: ownerId } = this[kData] as Data;
     if (!ownerId) throw new GatewayError("ThreadOwnerUnknown", this.id);
     return this.client.threadMembers.fetch(this.id, ownerId);
+  }
+
+  // Reads the bot's permissions in the parent channel and the thread's state, then decides.
+  private readAccess(decide: (access: ThreadAccess) => boolean): CacheRead<boolean> {
+    const access: Awaitable<boolean> = whenAll([botPermissionsIn(this)], ([{ me, permissions }]) =>
+      decide({
+        can: (permission) => permissions.has(permission, false),
+        administrator: permissions.has(PermissionFlagsBits.Administrator, false),
+        timedOut: me.isCommunicationDisabled(),
+        archived: this.archived,
+        locked: this.locked,
+        joined: this.joined === true,
+        private: this.type === ChannelType.PrivateThread,
+      }),
+    );
+    return cacheRead(access);
   }
 }

@@ -882,9 +882,16 @@ discord.js's derived getters are there too: `member.permissions`, `permissionsIn
 With an entity they need missing from the cache they throw `GuildUncached`, `GuildUncachedMe`,
 `ChannelUncached`, or `GuildMemberUncached`, as discord.js throws `GuildUncachedMe`.
 
-Each of them also has a `fetch*` twin (`fetchKickable()`, `fetchDeletable()`, `fetchEditable()`,
+Channels have the bot's permission getters of discord.js: `viewable`, `manageable` and `deletable`
+on guild channels, `joinable` on voice and stage channels, `speakable` on voice channels, and
+`viewable`, `manageable`, `editable`, `joinable`, `sendable` and `unarchivable` on threads, which read
+the permissions of their parent. `overwritesFor(member)`, `memberPermissions(member, checkAdmin)`,
+`rolePermissions(role, checkAdmin)` and `isSendable()` are there too. `joinable` does not check that a
+voice channel is full: the cache has no index of the voice states of a channel.
+
+Most getters also have a `fetch*` twin (`fetchKickable()`, `fetchDeletable()`, `fetchEditable()`,
 ...) that asks the API for what is not cached. Most twins are deprecated: the getter is the API, as
-in discord.js. They will be removed in a later release.
+in discord.js. They will be removed in a later release. The channel getters above have no twin.
 
 The getters skip a role that is not in the cache, without an error: `member.roles.highest` answers
 the highest role the cache holds and `member.permissions` the permissions of the roles it holds, so

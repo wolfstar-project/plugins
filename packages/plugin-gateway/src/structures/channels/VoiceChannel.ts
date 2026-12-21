@@ -1,5 +1,6 @@
 import { VoiceChannel as BaseVoiceChannel } from "@discordjs/structures";
 import {
+  PermissionFlagsBits,
   Routes,
   type ChannelType,
   type RESTPostAPISoundboardSendSoundJSONBody,
@@ -9,6 +10,8 @@ import type { SoundboardSound } from "../soundboards/SoundboardSound.js";
 import type { ChannelDataType, ChannelRelations } from "./Channel.js";
 import { Mixin, type MixinTypes } from "../Mixin.js";
 import { initStructure, kData, StructureMixin } from "../Structure.js";
+import { cacheRead, whenAll, type CacheRead } from "../../util/cache.js";
+import { botPermissionsIn } from "./mixins/ChannelPermissionMixin.js";
 import { BaseChannelMixin } from "./mixins/BaseChannelMixin.js";
 import { ChannelParentMixin } from "./mixins/ChannelParentMixin.js";
 import { ChannelPermissionMixin } from "./mixins/ChannelPermissionMixin.js";
@@ -91,6 +94,21 @@ export class VoiceChannel extends BaseVoiceChannel {
   public async setStatus(status: string | null, reason?: string): Promise<void> {
     const body: RESTPutAPIChannelVoiceStatusJSONBody = { status };
     await this.client.api.rest.put(Routes.channelVoiceStatus(this.id), { body, reason });
+  }
+
+  /**
+   * Whether the bot can speak in the channel, like discord.js's `VoiceChannel#speakable`: `Speak`. A timed out bot
+   * cannot, unless it is an administrator.
+   *
+   * @throws A `GatewayError`: `GuildUncachedMe` or `GuildUncached` on a cache miss.
+   */
+  public get speakable(): CacheRead<boolean> {
+    return cacheRead(
+      whenAll([botPermissionsIn(this)], ([{ me, permissions }]) => {
+        if (permissions.has(PermissionFlagsBits.Administrator, false)) return true;
+        return !me.isCommunicationDisabled() && permissions.has(PermissionFlagsBits.Speak, false);
+      }),
+    );
   }
 
   /**
