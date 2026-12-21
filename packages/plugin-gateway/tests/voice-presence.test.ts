@@ -9,6 +9,7 @@ import {
   GatewayOpcodes,
   PresenceUpdateStatus,
   Routes,
+  VoiceChannelEffectSendAnimationType,
   type GatewayDispatchPayload,
 } from "discord-api-types/v10";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -16,6 +17,7 @@ import {
   Activity,
   GatewayClient,
   GuildMember,
+  VoiceChannelEffect,
   VoiceState,
   type GatewayClientOptions,
   type GatewayEventMap,
@@ -217,5 +219,70 @@ describe("default cache", () => {
 
     expect(await client.members.cache.get(key)).toBe(cachedMember);
     expect(cachedMember?.voice?.channelId ?? null).toBeNull();
+  });
+});
+
+describe("voiceChannelEffectSend", () => {
+  const effect = {
+    channel_id: channelId,
+    guild_id: guildId,
+    user_id: userId,
+    emoji: { id: null, name: "🐺" },
+    animation_type: VoiceChannelEffectSendAnimationType.Premium,
+    animation_id: 7,
+    sound_id: "700000000000000700",
+    sound_volume: 0.5,
+  };
+
+  test("GIVEN a cached guild and channel THEN the effect carries its fields and relations", async () => {
+    const client = createClient({});
+    await dispatch(client, GatewayDispatchEvents.GuildCreate, {
+      id: guildId,
+      name: "Pack",
+      channels: [{ id: channelId, type: ChannelType.GuildVoice, name: "den" }],
+      members: [],
+      roles: [],
+      emojis: [],
+      stickers: [],
+      voice_states: [],
+    });
+    const calls = record(client, "voiceChannelEffectSend");
+
+    await dispatch(client, GatewayDispatchEvents.VoiceChannelEffectSend, effect);
+
+    expect(calls).toHaveLength(1);
+    const [[sent]] = calls;
+    expect(sent).toBeInstanceOf(VoiceChannelEffect);
+    expect(sent.channelId).toBe(channelId);
+    expect(sent.guildId).toBe(guildId);
+    expect(sent.userId).toBe(userId);
+    expect(sent.emoji?.name).toBe("🐺");
+    expect(sent.animationType).toBe(VoiceChannelEffectSendAnimationType.Premium);
+    expect(sent.animationId).toBe(7);
+    expect(sent.soundId).toBe("700000000000000700");
+    expect(sent.soundVolume).toBe(0.5);
+    expect(sent.guild?.id).toBe(guildId);
+    expect(sent.channel?.id).toBe(channelId);
+  });
+
+  test("GIVEN an uncached guild and a payload with only IDs THEN the event still fires with nulls", async () => {
+    const client = createClient();
+    const calls = record(client, "voiceChannelEffectSend");
+
+    await dispatch(client, GatewayDispatchEvents.VoiceChannelEffectSend, {
+      channel_id: channelId,
+      guild_id: guildId,
+      user_id: userId,
+    });
+
+    expect(calls).toHaveLength(1);
+    const [[sent]] = calls;
+    expect(sent.emoji).toBeNull();
+    expect(sent.animationType).toBeNull();
+    expect(sent.animationId).toBeNull();
+    expect(sent.soundId).toBeNull();
+    expect(sent.soundVolume).toBeNull();
+    expect(sent.guild).toBeNull();
+    expect(sent.channel).toBeNull();
   });
 });

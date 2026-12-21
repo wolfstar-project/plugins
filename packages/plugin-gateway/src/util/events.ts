@@ -51,6 +51,7 @@ import type { ThreadMember } from "../structures/channels/ThreadMember.js";
 import type { Typing } from "../structures/channels/Typing.js";
 import type { User } from "../structures/users/User.js";
 import type { VoiceChannel } from "../structures/channels/VoiceChannel.js";
+import type { VoiceChannelEffect } from "../structures/voice/VoiceChannelEffect.js";
 import type { VoiceState } from "../structures/voice/VoiceState.js";
 import type { SweepableEntityName } from "./Sweepers.js";
 
@@ -433,6 +434,11 @@ export interface GatewayEventMap {
    */
   voiceStateUpdate: [oldState: VoiceState | null, newState: VoiceState];
   /**
+   * Emitted when a user sends an emoji reaction or a soundboard sound in a voice channel. Unlike discord.js, it is
+   * emitted when the guild is not cached too, with `effect.guild` set to `null`.
+   */
+  voiceChannelEffectSend: [effect: VoiceChannelEffect];
+  /**
    * Emitted when the status of a cached voice channel changes. Not emitted for a channel that is not cached, which
    * leaves nothing to compare the new status with.
    */
@@ -590,6 +596,7 @@ export enum GatewayEvents {
   SubscriptionDelete = "subscriptionDelete",
   ApplicationCommandPermissionsUpdate = "applicationCommandPermissionsUpdate",
   VoiceStateUpdate = "voiceStateUpdate",
+  VoiceChannelEffectSend = "voiceChannelEffectSend",
   VoiceChannelStatusUpdate = "voiceChannelStatusUpdate",
   VoiceChannelStartTimeUpdate = "voiceChannelStartTimeUpdate",
   ChannelInfo = "channelInfo",

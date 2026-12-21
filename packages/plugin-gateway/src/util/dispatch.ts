@@ -43,6 +43,7 @@ import { Subscription } from "../structures/monetization/Subscription.js";
 import { ThreadMember } from "../structures/channels/ThreadMember.js";
 import { User } from "../structures/users/User.js";
 import { Typing } from "../structures/channels/Typing.js";
+import { VoiceChannelEffect } from "../structures/voice/VoiceChannelEffect.js";
 import { resolveAuditLogTarget } from "./auditLogs.js";
 import { peekCache } from "./cache.js";
 import { GatewayEvents, type GatewayEventMap, type GatewayEventName } from "./events.js";
@@ -710,6 +711,22 @@ export const DispatchHandlers: { [Type in GatewayDispatchEvents]?: AnyDispatchHa
             channel: channel ?? null,
             autoModerationRule: autoModerationRule ?? null,
           }),
+          client,
+        ),
+      ];
+    },
+  },
+  // Emitted with an uncached guild too, unlike discord.js, which drops the event then: `guild` is `null`.
+  [GatewayDispatchEvents.VoiceChannelEffectSend]: {
+    event: GatewayEvents.VoiceChannelEffectSend,
+    build: async (client, data) => {
+      const [channel, guild] = await Promise.all([
+        cachedOrUndefined(() => client.channels.cache.get(data.channel_id)),
+        cachedOrUndefined(() => client.guilds._getShallow(data.guild_id)),
+      ]);
+      return [
+        bindClient(
+          new VoiceChannelEffect(data, { channel: channel ?? null, guild: guild ?? null }),
           client,
         ),
       ];

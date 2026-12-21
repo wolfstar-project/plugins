@@ -97,6 +97,7 @@ const eventMapKeys: Record<GatewayEventName, true> = {
   applicationCommandPermissionsUpdate: true,
   voiceStateUpdate: true,
   voiceChannelStatusUpdate: true,
+  voiceChannelEffectSend: true,
   voiceChannelStartTimeUpdate: true,
   channelInfo: true,
   presenceUpdate: true,
