@@ -189,7 +189,7 @@ events keep the names `guildRoleCreate`, `guildRoleUpdate` and `guildRoleDelete`
 `clientReady` is emitted once, like discord.js's `Client#clientReady`: after every shard this client manages has
 connected, and every guild `READY` listed as initially unavailable became available (or `waitGuildTimeout`, `15_000`
 by default, elapsed — that timeout only bounds the wait on guilds, never on shards connecting).
-`client.isClientReady()` and `client.clientReadyAt` report it after the fact.
+`client.isClientReady()`, `client.clientReadyAt` and `client.uptime` report it after the fact.
 
 ```ts
 client.on(GatewayEvents.ClientReady, (client) =>
@@ -1110,7 +1110,9 @@ await event.setStatus(GuildScheduledEventStatus.Active);
 `client.fetchGuildTemplate(code)`, `template.sync()`, `template.createGuild()`). Guilds fetch and
 edit their `WelcomeScreen`, their widget settings (`setWidgetSettings` patches `widgetEnabled` and
 `widgetChannelId`), and their `GuildOnboarding`, whose new prompts and options get placeholder IDs
-like discord.js's. `client.fetchGuildWidget(guildId)` returns the public `Widget`. Apart from
+like discord.js's. `client.fetchGuildWidget(guildId)` returns the public `Widget`, and
+`client.fetchGuildPreview(guild)` the `GuildPreview`. `client.generateInvite({ scopes })` builds the
+URL that adds the bot to a guild. Apart from
 integrations, Discord sends none of these over the gateway, so they are not cached.
 
 ```ts
@@ -1127,7 +1129,7 @@ console.log(widget.presenceCount, widget.imageURL(GuildWidgetStyle.Banner2));
 `client.webhooks` fetches, creates, edits, and deletes webhooks, and posts with their token, without
 the bot's authorization. Text, announcement, voice, stage, forum, and media channels have
 `fetchWebhooks` and `createWebhook`, guilds `fetchWebhooks`, and announcement channels
-`addFollower`. Webhooks are not cached: Discord only says that they changed (`webhooksUpdate`).
+`addFollower`. `client.deleteWebhook(id, { token })` deletes one. Webhooks are not cached: Discord only says that they changed (`webhooksUpdate`).
 
 ```ts
 const webhook = await channel.createWebhook({ name: "Howler" });
