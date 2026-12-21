@@ -86,6 +86,16 @@ export interface CacheErrorContext {
 /**
  * What a reaction event says besides the reaction and the user.
  */
+/**
+ * The details of a `messageReactionAdd` event, like discord.js's `MessageReactionAddEventDetails`.
+ */
+export interface MessageReactionAddEventDetails extends MessageReactionEventDetails {
+  /**
+   * The ID of the author of the message, `null` when Discord does not send it.
+   */
+  messageAuthorId: string | null;
+}
+
 export interface MessageReactionEventDetails {
   /**
    * The ID of the user who reacted, known even when the user is not.
@@ -256,7 +266,7 @@ export interface GatewayEventMap {
   messageReactionAdd: [
     reaction: MessageReaction,
     user: User | null,
-    details: MessageReactionEventDetails,
+    details: MessageReactionAddEventDetails,
   ];
   /**
    * Emitted when a user removes their reaction. Like `messageReactionAdd`, `count` is `null` only when the message is

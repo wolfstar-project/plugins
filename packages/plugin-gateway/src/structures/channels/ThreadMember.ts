@@ -5,6 +5,7 @@ import type { GuildMember } from "../guilds/GuildMember.js";
 import type { User } from "../users/User.js";
 import { kData, kPatch, kRelations, Structure } from "../Structure.js";
 import { GatewayError } from "../../errors/GatewayError.js";
+import { ThreadMemberFlagsBitField } from "../../util/flags.js";
 
 /**
  * The relations of a {@link ThreadMember}, resolved from the cache by `client.threadMembers`.
@@ -85,8 +86,8 @@ export class ThreadMember extends Structure<CacheEntityTypes["threadMembers"]> {
   /**
    * The thread member's notification flags.
    */
-  public get flags(): number {
-    return this[kData].flags;
+  public get flags(): Readonly<ThreadMemberFlagsBitField> {
+    return new ThreadMemberFlagsBitField(this[kData].flags ?? 0).freeze();
   }
 
   /**

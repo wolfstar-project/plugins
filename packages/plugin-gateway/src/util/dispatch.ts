@@ -299,7 +299,12 @@ export const DispatchHandlers: { [Type in GatewayDispatchEvents]?: AnyDispatchHa
       await reactionOf(client, data),
       (await cachedOrUndefined(() => client.users.cache.get(data.user_id))) ??
         partialUser(client, data.user_id),
-      { userId: data.user_id, type: data.type, burst: data.burst },
+      {
+        userId: data.user_id,
+        type: data.type,
+        burst: data.burst,
+        messageAuthorId: data.message_author_id ?? null,
+      },
     ],
   },
   [GatewayDispatchEvents.MessageReactionRemove]: {

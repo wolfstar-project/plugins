@@ -101,6 +101,15 @@ export class GuildAuditLogsEntry extends Structure<CacheEntityTypes["auditLogEnt
     return this[kData].action_type;
   }
 
+  /**
+   * Whether the entry is of an action, like discord.js's `GuildAuditLogsEntry#isAction`.
+   *
+   * @param action The action.
+   */
+  public isAction(action: AuditLogEvent): boolean {
+    return this.action === action;
+  }
+
   public get actionType(): AuditLogActionType {
     if (CreateActions.has(this.action)) return "Create";
     if (DeleteActions.has(this.action)) return "Delete";

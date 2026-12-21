@@ -86,6 +86,14 @@ export class ThreadChannelMixin<Type extends ChannelType = ChannelType> {
   /**
    * The minutes of inactivity after which the thread is archived.
    */
+  /**
+   * When the thread's archive status last changed, like discord.js's `ThreadChannel#archivedAt`.
+   */
+  public get archivedAt(): Date | null {
+    const { archiveTimestamp } = this;
+    return archiveTimestamp === null ? null : new Date(archiveTimestamp);
+  }
+
   public get autoArchiveDuration(): number | null {
     return (this[kData] as Data).thread_metadata?.auto_archive_duration ?? null;
   }
