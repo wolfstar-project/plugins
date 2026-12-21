@@ -163,23 +163,10 @@ export const DispatchHandlers: { [Type in GatewayDispatchEvents]?: AnyDispatchHa
     },
   },
 
-  [GatewayDispatchEvents.GuildCreate]: {
-    event: GatewayEvents.GuildCreate,
-    // The cached entry has the collections stripped, prefer it over the (much larger) payload.
-    build: async (client, data) => [
-      (await cachedOrUndefined(() => client.guilds.cache.get(data.id))) ??
-        (await client.guilds._build(data as CacheEntityTypes["guilds"])),
-    ],
-  },
   [GatewayDispatchEvents.GuildUpdate]: {
     event: GatewayEvents.GuildUpdate,
     before: (client, data) => previousOf(client.guilds, data.id),
     build: async (client, data, previous) => [previous ?? null, await client.guilds._build(data)],
-  },
-  [GatewayDispatchEvents.GuildDelete]: {
-    event: GatewayEvents.GuildDelete,
-    before: (client, data) => previousOf(client.guilds, data.id),
-    build: (_client, data, previous) => [previous ?? null, data],
   },
 
   [GatewayDispatchEvents.ChannelCreate]: {
@@ -764,6 +751,38 @@ export const DispatchHandlers: { [Type in GatewayDispatchEvents]?: AnyDispatchHa
 export const MultiDispatchHandlers: {
   [Type in GatewayDispatchEvents]?: MultiDispatchHandler<Type>;
 } = {
+  // `guildAvailable` follows `guildCreate` when the cache held the guild as unavailable: after an outage, and at
+  // startup for the guilds `READY` lists, like discord.js. `guildCreate` is still emitted, unlike discord.js.
+  [GatewayDispatchEvents.GuildCreate]: {
+    // Only the flag is read, so it costs no relation reads. `undefined` unless the guild was unavailable.
+    before: async (client, data) => {
+      const held = await peekCache(client.guilds.cache, data.id);
+      return held?.available === false ? true : undefined;
+    },
+    emit: async (client, data, wasUnavailable: true | undefined) => {
+      // The cached entry has the collections stripped, prefer it over the (much larger) payload.
+      const guild =
+        (await cachedOrUndefined(() => client.guilds.cache.get(data.id))) ??
+        (await client.guilds._build(data as CacheEntityTypes["guilds"]));
+      const events: GatewayEventTuple[] = [[GatewayEvents.GuildCreate, guild]];
+      if (wasUnavailable && guild.available) events.push([GatewayEvents.GuildAvailable, guild]);
+      return events;
+    },
+  },
+  // `guildUnavailable` follows `guildDelete` for an outage of a cached guild. `guildDelete` is still emitted,
+  // unlike discord.js.
+  [GatewayDispatchEvents.GuildDelete]: {
+    before: (client, data) => previousOf(client.guilds, data.id),
+    emit: async (client, data, previous) => {
+      const events: GatewayEventTuple[] = [[GatewayEvents.GuildDelete, previous ?? null, data]];
+      // The cache write keeps an entry for an uncached guild too: only one cached before counts.
+      if (!data.unavailable || !previous) return events;
+
+      const guild = await cachedOrUndefined(() => client.guilds.cache.get(data.id));
+      if (guild) events.push([GatewayEvents.GuildUnavailable, guild]);
+      return events;
+    },
+  },
   [GatewayDispatchEvents.GuildEmojisUpdate]: {
     before: (client, data) =>
       cachedList(client.cache?.emojis, () => client.guilds.emojis(data.guild_id).listCached()),

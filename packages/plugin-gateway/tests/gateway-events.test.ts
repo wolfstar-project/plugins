@@ -23,6 +23,8 @@ const eventMapKeys: Record<GatewayEventName, true> = {
   guildCreate: true,
   guildUpdate: true,
   guildDelete: true,
+  guildAvailable: true,
+  guildUnavailable: true,
   channelCreate: true,
   channelUpdate: true,
   channelDelete: true,

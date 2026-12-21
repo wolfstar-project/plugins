@@ -103,6 +103,11 @@ const reactions: DispatchStateCodec = {
  * A handler that gains a `before` needs an entry here; `tests/dispatch-state.test.ts` fails otherwise.
  */
 export const DispatchStateCodecs: { [Type in GatewayDispatchEvents]?: DispatchStateCodec } = {
+  // Whether the guild was unavailable before its `GUILD_CREATE`: `true` or `undefined`, plain data either way.
+  [GatewayDispatchEvents.GuildCreate]: {
+    serialize: (state) => state,
+    revive: (_client, state) => state,
+  },
   [GatewayDispatchEvents.GuildUpdate]: single((client) => client.guilds),
   [GatewayDispatchEvents.GuildDelete]: single((client) => client.guilds),
   [GatewayDispatchEvents.ChannelUpdate]: single((client) => client.channels),

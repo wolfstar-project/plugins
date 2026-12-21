@@ -192,6 +192,15 @@ export interface GatewayEventMap {
    * `data.unavailable` is `true`.
    */
   guildDelete: [guild: Guild | null, data: GatewayGuildDeleteDispatchData];
+  /**
+   * Emitted after `guildCreate` when a guild the cache held as unavailable becomes available: after an outage, and at
+   * startup for each guild `READY` lists. It needs a cache, which remembers that the guild was unavailable.
+   */
+  guildAvailable: [guild: Guild];
+  /**
+   * Emitted after `guildDelete` when a cached guild becomes unavailable because of an outage (`data.unavailable`).
+   */
+  guildUnavailable: [guild: Guild];
 
   channelCreate: [channel: AnyChannel];
   channelUpdate: [oldChannel: AnyChannel | null, newChannel: AnyChannel];
@@ -523,6 +532,8 @@ export enum GatewayEvents {
   GuildCreate = "guildCreate",
   GuildUpdate = "guildUpdate",
   GuildDelete = "guildDelete",
+  GuildAvailable = "guildAvailable",
+  GuildUnavailable = "guildUnavailable",
   ChannelCreate = "channelCreate",
   ChannelUpdate = "channelUpdate",
   ChannelDelete = "channelDelete",
