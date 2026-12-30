@@ -68,23 +68,23 @@
     "prepack": "pnpm build"
   },
   "dependencies": {
-    "@opentelemetry/auto-instrumentations-node": "^0.84.1",
-    "@opentelemetry/exporter-trace-otlp-grpc": "^0.302.0",
-    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
-    "@opentelemetry/exporter-trace-otlp-proto": "^0.302.0",
-    "@opentelemetry/instrumentation": "^0.302.0",
-    "@opentelemetry/sdk-node": "^0.302.0",
-    "@opentelemetry/sdk-trace": "^3.1.2"
+    "@opentelemetry/auto-instrumentations-node": "^0.85.0",
+    "@opentelemetry/exporter-trace-otlp-grpc": "^0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.303.0",
+    "@opentelemetry/instrumentation": "^0.303.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
+    "@opentelemetry/sdk-trace": "^3.2.0"
   },
   "devDependencies": {
     "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/context-async-hooks": "^3.1.2",
-    "@opentelemetry/instrumentation-undici": "^0.36.1",
+    "@opentelemetry/context-async-hooks": "^3.2.0",
+    "@opentelemetry/instrumentation-undici": "^0.37.0",
     "@types/node": "22.15.21",
-    "@wolfstar/http-framework": "^7.0.3",
-    "@wolfstar/kit": "^0.3.1",
+    "@wolfstar/http-framework": "^7.1.0",
+    "@wolfstar/kit": "^0.3.4",
     "@wolfstar/plugin-gateway": "workspace:^",
-    "@wolfstar/schema": "^0.12.2"
+    "@wolfstar/schema": "^0.12.3"
   },
   "peerDependencies": {
     "@opentelemetry/api": "^1.10.0",

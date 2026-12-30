@@ -63,9 +63,9 @@
     "discord-api-types": "^0.38.62"
   },
   "devDependencies": {
-    "@wolfstar/kit": "^0.3.1",
-    "@wolfstar/schema": "^0.12.2",
-    "ioredis": "^6.1.1",
+    "@wolfstar/kit": "^0.3.4",
+    "@wolfstar/schema": "^0.12.3",
+    "ioredis": "^6.2.0",
     "msgpackr": "^2.1.4"
   },
   "peerDependencies": {

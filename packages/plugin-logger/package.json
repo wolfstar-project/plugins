@@ -82,9 +82,9 @@
     "prepack": "pnpm build"
   },
   "devDependencies": {
-    "@wolfstar/http-framework": "^7.0.3",
-    "@wolfstar/kit": "^0.3.1",
-    "@wolfstar/schema": "^0.12.2",
+    "@wolfstar/http-framework": "^7.1.0",
+    "@wolfstar/kit": "^0.3.4",
+    "@wolfstar/schema": "^0.12.3",
     "consola": "^3.4.2",
     "evlog": "^2.40.1",
     "winston": "^3.19.0"

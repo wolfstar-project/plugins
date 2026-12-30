@@ -416,12 +416,6 @@ export class GatewayClient extends Client {
   public readonly cache: EntityCaches | undefined;
 
   /**
-   * The REST manager the gateway (for its gateway bot info) and every manager's API calls go through, like
-   * discord.js's `Client#rest`.
-   */
-  public readonly rest: REST;
-
-  /**
    * The underlying `@discordjs/ws` manager, handling the shards' connections, resumes, and identify rate limits.
    */
   public readonly gateway: WebSocketManager;
@@ -571,12 +565,22 @@ export class GatewayClient extends Client {
   // The `destroy` in progress, which a concurrent call joins instead of changing `#keepSessions` under it.
   #destroying: Promise<void> | null = null;
 
+  /**
+   * The REST manager the gateway (for its gateway bot info) and every manager's API calls go through, like
+   * discord.js's `Client#rest`.
+   *
+   * @remarks
+   * A getter, because the base client declares `rest` as one since `@wolfstar/http-framework` 7.1. Older releases in
+   * the peer range have no `rest` member and no `container` of their own.
+   */
+  public get rest(): REST {
+    return (this as { container?: typeof container }).container?.rest ?? container.rest;
+  }
+
   public constructor(options: GatewayClientOptions) {
     super(options);
     container.gatewayClient = this;
 
-    // Set by the base client's constructor, which validated the token and built the REST manager already.
-    this.rest = container.rest;
     // Asking for plugin-cache stores rules the caches of instances out, even when no entity ends up stored.
     const storeBacked = Boolean(options.cache || options.makeCache);
     if ((options.cacheConstructor || options.cacheOptions) && storeBacked) {
