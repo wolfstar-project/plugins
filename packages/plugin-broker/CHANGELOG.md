@@ -1,5 +1,13 @@
 # @wolfstar/plugin-broker
 
+## 0.11.1
+
+### Patch Changes
+
+- [#351](https://github.com/wolfstar-project/plugins/pull/351) [`0421443`](https://github.com/wolfstar-project/plugins/commit/04214437367ce65b03fe4741ee547f72fb9c71aa) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+- Updated dependencies [[`0421443`](https://github.com/wolfstar-project/plugins/commit/04214437367ce65b03fe4741ee547f72fb9c71aa), [`49d7b5d`](https://github.com/wolfstar-project/plugins/commit/49d7b5db72c816184936e60819b4b3e4d57ba5c5)]:
+  - @wolfstar/plugin-cache@0.10.1
+
 ## 0.11.0
 
 ### Minor Changes

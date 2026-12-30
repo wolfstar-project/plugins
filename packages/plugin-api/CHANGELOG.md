@@ -1,5 +1,11 @@
 # @wolfstar/plugin-api
 
+## 5.0.1
+
+### Patch Changes
+
+- [#351](https://github.com/wolfstar-project/plugins/pull/351) [`0421443`](https://github.com/wolfstar-project/plugins/commit/04214437367ce65b03fe4741ee547f72fb9c71aa) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+
 ## 5.0.0
 
 ### Major Changes
