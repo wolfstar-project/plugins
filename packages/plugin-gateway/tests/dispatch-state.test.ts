@@ -459,6 +459,19 @@ const cases: Case[] = [
     update: [GatewayDispatchEvents.GuildDelete, { id: guildId }],
   },
   {
+    name: "flag, guild available again (guild create after an outage)",
+    seed: [
+      [GatewayDispatchEvents.GuildCreate, guild()],
+      [GatewayDispatchEvents.GuildDelete, { id: guildId, unavailable: true }],
+    ],
+    update: [GatewayDispatchEvents.GuildCreate, guild()],
+  },
+  {
+    name: "single, root manager (guild outage)",
+    seed: [[GatewayDispatchEvents.GuildCreate, guild()]],
+    update: [GatewayDispatchEvents.GuildDelete, { id: guildId, unavailable: true }],
+  },
+  {
     name: "single, root manager (thread update)",
     seed: [[GatewayDispatchEvents.ThreadCreate, thread()]],
     update: [GatewayDispatchEvents.ThreadUpdate, thread({ name: "renamed" })],

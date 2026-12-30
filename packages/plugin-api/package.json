@@ -59,14 +59,14 @@
     "@sapphire/pieces": "^5.0.2",
     "@vladfrangu/async_event_emitter": "^2.4.7",
     "cookie-es": "^3.1.1",
-    "tldts": "^7.6.7",
+    "tldts": "^7.6.9",
     "undici": "^8.14.1"
   },
   "devDependencies": {
     "@redstardev/unplugin-version-injector": "^0.0.2",
-    "@wolfstar/http-framework": "^7.0.3",
-    "@wolfstar/kit": "^0.3.1",
-    "@wolfstar/schema": "^0.12.2"
+    "@wolfstar/http-framework": "^7.1.0",
+    "@wolfstar/kit": "^0.3.4",
+    "@wolfstar/schema": "^0.12.3"
   },
   "peerDependencies": {
     "@wolfstar/http-framework": "^6.1.0 || ^7.0.0",

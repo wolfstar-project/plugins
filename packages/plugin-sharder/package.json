@@ -59,8 +59,8 @@
     "@sapphire/result": "^3.1.0"
   },
   "devDependencies": {
-    "@wolfstar/kit": "^0.3.1",
-    "@wolfstar/schema": "^0.12.2"
+    "@wolfstar/kit": "^0.3.4",
+    "@wolfstar/schema": "^0.12.3"
   },
   "peerDependencies": {
     "@wolfstar/kit": "^0.2.0 || ^0.3.0",

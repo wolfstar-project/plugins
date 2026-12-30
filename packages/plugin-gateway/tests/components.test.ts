@@ -3,14 +3,18 @@ import {
   ButtonStyle,
   ChannelType,
   ComponentType,
+  MenuActionItemStyle,
   SelectMenuDefaultValueType,
   SeparatorSpacingSize,
   TextInputStyle,
+  ThumbnailSize,
   type APIActionRowComponent,
+  type APICollapsibleComponent,
   type APIComponentInMessageActionRow,
   type APIContainerComponent,
   type APILabelComponent,
   type APIMessageTopLevelComponent,
+  type APIOverflowMenuComponent,
 } from "discord-api-types/v10";
 import { describe, expect, test } from "vitest";
 import {
@@ -18,6 +22,9 @@ import {
   ChannelSelectMenuComponent,
   CheckboxComponent,
   CheckboxGroupComponent,
+  CollapsibleComponent,
+  CollapsibleItem,
+  ColorPickerComponent,
   Component,
   ContainerComponent,
   createComponent,
@@ -31,9 +38,12 @@ import {
   LinkButtonComponent,
   MediaGalleryComponent,
   MediaGalleryItem,
+  MenuActionItemComponent,
   MentionableSelectMenuComponent,
   Message,
   MessagePayload,
+  OverflowMenuComponent,
+  OverflowMenuGroup,
   PremiumButtonComponent,
   RadioGroupComponent,
   RoleSelectMenuComponent,
@@ -123,19 +133,75 @@ const label: APILabelComponent = {
   },
 };
 
+const overflowMenu: APIOverflowMenuComponent = {
+  type: ComponentType.OverflowMenu,
+  id: 30,
+  groups: [
+    {
+      label: "Manage",
+      components: [
+        { type: ComponentType.MenuActionItem, custom_id: "rename", label: "Rename" },
+        {
+          type: ComponentType.MenuActionItem,
+          style: MenuActionItemStyle.Danger,
+          custom_id: "remove",
+          label: "Remove",
+          description: "Cannot be undone",
+          emoji: { name: "🗑️" },
+          disabled: true,
+        },
+      ],
+    },
+    {
+      components: [
+        {
+          type: ComponentType.MenuActionItem,
+          style: MenuActionItemStyle.Link,
+          url: "https://discord.com",
+          label: "Docs",
+        },
+      ],
+    },
+  ],
+};
+
+const collapsible: APICollapsibleComponent = {
+  type: ComponentType.Collapsible,
+  id: 40,
+  items: [
+    {
+      label: "Rules",
+      description: "Read before posting",
+      expanded: true,
+      components: [
+        { type: ComponentType.TextDisplay, content: "Be kind" },
+        {
+          type: ComponentType.Section,
+          components: [{ type: ComponentType.TextDisplay, content: "Actions" }],
+          accessory: overflowMenu,
+        },
+      ],
+    },
+    {
+      label: "Links",
+      components: [
+        {
+          type: ComponentType.ActionRow,
+          components: [
+            {
+              type: ComponentType.Button,
+              style: ButtonStyle.Primary,
+              custom_id: "agree",
+              label: "Agree",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 describe("createComponent", () => {
-  test("preserves an overflow menu used as a section accessory", () => {
-    const accessory = { type: ComponentType.OverflowMenu as const, groups: [] };
-    const section = new SectionComponent({
-      type: ComponentType.Section,
-      components: [{ type: ComponentType.TextDisplay, content: "Details" }],
-      accessory,
-    });
-
-    expect(section.accessory).toBeInstanceOf(Component);
-    expect(section.accessory.toJSON()).toEqual(accessory);
-  });
-
   test.each<[string, APIAnyComponent, abstract new (...args: never[]) => object]>([
     ["an action row", row, ActionRow],
     ["an interactive button", row.components[0]!, InteractiveButtonComponent],
@@ -183,6 +249,10 @@ describe("createComponent", () => {
       CheckboxGroupComponent,
     ],
     ["a checkbox", { type: ComponentType.Checkbox, custom_id: "cb" }, CheckboxComponent],
+    ["a collapsible", collapsible, CollapsibleComponent],
+    ["an overflow menu", overflowMenu, OverflowMenuComponent],
+    ["a menu action item", overflowMenu.groups[0]!.components[0]!, MenuActionItemComponent],
+    ["a color picker", { type: ComponentType.ColorPicker, custom_id: "cp" }, ColorPickerComponent],
   ])("GIVEN %s THEN it builds its class", (_, data, Class) => {
     const component = createComponent(data);
     expect(component).toBeInstanceOf(Class);
@@ -325,6 +395,79 @@ describe("layout components", () => {
   });
 });
 
+describe("collapsible and overflow menu components", () => {
+  test("GIVEN a collapsible THEN its items and their components are built", () => {
+    const built = new CollapsibleComponent(collapsible);
+    const [rules, links] = built.items;
+
+    expect(rules).toBeInstanceOf(CollapsibleItem);
+    expect(rules!.label).toBe("Rules");
+    expect(rules!.description).toBe("Read before posting");
+    expect(rules!.expanded).toBe(true);
+    expect(rules!.components[0]).toBeInstanceOf(TextDisplayComponent);
+    expect(rules!.components[1]).toBeInstanceOf(SectionComponent);
+    expect((rules!.components[1] as SectionComponent).accessory).toBeInstanceOf(
+      OverflowMenuComponent,
+    );
+    expect(links!.description).toBeNull();
+    expect(links!.expanded).toBe(false);
+    expect(links!.components[0]).toBeInstanceOf(ActionRow);
+    expect(rules!.toJSON()).toEqual(collapsible.items[0]);
+    expect(built.toJSON()).toEqual(collapsible);
+  });
+
+  test("GIVEN an overflow menu THEN its groups and items are built", () => {
+    const built = new OverflowMenuComponent(overflowMenu);
+    const [manage, other] = built.groups;
+
+    expect(manage).toBeInstanceOf(OverflowMenuGroup);
+    expect(manage!.label).toBe("Manage");
+    expect(other!.label).toBeNull();
+    expect(manage!.toJSON()).toEqual(overflowMenu.groups[0]);
+    expect(built.toJSON()).toEqual(overflowMenu);
+
+    const [rename, remove] = manage!.components;
+    expect(rename).toBeInstanceOf(MenuActionItemComponent);
+    expect(rename!.style).toBe(MenuActionItemStyle.Default);
+    expect(rename!.customId).toBe("rename");
+    expect(rename!.url).toBeNull();
+    expect(rename!.description).toBeNull();
+    expect(rename!.emoji).toBeNull();
+    expect(rename!.disabled).toBe(false);
+    expect(remove!.style).toBe(MenuActionItemStyle.Danger);
+    expect(remove!.description).toBe("Cannot be undone");
+    expect(remove!.emoji).toEqual({ name: "🗑️" });
+    expect(remove!.disabled).toBe(true);
+
+    const docs = other!.components[0]!;
+    expect(docs.style).toBe(MenuActionItemStyle.Link);
+    expect(docs.url).toBe("https://discord.com");
+    expect(docs.customId).toBeNull();
+  });
+
+  test("GIVEN a section with an overflow menu accessory THEN the accessory is built", () => {
+    const section = new SectionComponent({
+      type: ComponentType.Section,
+      components: [{ type: ComponentType.TextDisplay, content: "Details" }],
+      accessory: overflowMenu,
+    });
+
+    expect(section.accessory).toBeInstanceOf(OverflowMenuComponent);
+    expect(section.toJSON().accessory).toEqual(overflowMenu);
+  });
+
+  test("GIVEN a thumbnail THEN its size defaults to large responsive", () => {
+    const media = { url: "https://cdn.discordapp.com/a.png" };
+    expect(new ThumbnailComponent({ type: ComponentType.Thumbnail, media }).size).toBe(
+      ThumbnailSize.LargeResponsive,
+    );
+    expect(
+      new ThumbnailComponent({ type: ComponentType.Thumbnail, media, size: ThumbnailSize.Small })
+        .size,
+    ).toBe(ThumbnailSize.Small);
+  });
+});
+
 describe("modal components", () => {
   test("GIVEN a label THEN its component is built", () => {
     const built = new LabelComponent(label);
@@ -374,6 +517,23 @@ describe("modal components", () => {
     const upload = new FileUploadComponent({ type: ComponentType.FileUpload, custom_id: "f" });
     expect(upload.customId).toBe("f");
     expect(upload.fileTypes).toEqual([]);
+
+    const picker = new ColorPickerComponent({ type: ComponentType.ColorPicker, custom_id: "cp" });
+    expect(picker.customId).toBe("cp");
+    expect(picker.required).toBe(true);
+    expect(picker.default).toBeNull();
+    const set = new ColorPickerComponent({
+      type: ComponentType.ColorPicker,
+      custom_id: "cp",
+      required: false,
+      default: 0xff0000,
+    });
+    expect(set.required).toBe(false);
+    expect(set.default).toBe(0xff0000);
+    expect(
+      new LabelComponent({ type: ComponentType.Label, label: "Color", component: set.toJSON() })
+        .component,
+    ).toBeInstanceOf(ColorPickerComponent);
   });
 });
 
@@ -392,6 +552,32 @@ describe("findComponentByCustomId", () => {
   test("GIVEN raw components THEN it finds nested ones", () => {
     expect(findComponentByCustomId(components, "confirm")).toBe(row.components[0]);
     expect(findComponentByCustomId([label], "name")).toBe(label.component);
+  });
+
+  test("GIVEN a collapsible THEN it finds components in its items and in overflow menus", () => {
+    const built = [createComponent(collapsible)];
+    expect(findComponentByCustomId(built, "agree")).toBeInstanceOf(InteractiveButtonComponent);
+    const remove = findComponentByCustomId(built, "remove");
+    expect(remove).toBeInstanceOf(MenuActionItemComponent);
+    expect((remove as MenuActionItemComponent).label).toBe("Remove");
+
+    expect(findComponentByCustomId([collapsible], "rename")).toBe(
+      overflowMenu.groups[0]!.components[0],
+    );
+    expect(findComponentByCustomId([collapsible], "agree")).toBeTruthy();
+  });
+
+  test("GIVEN an overflow menu in an action row THEN it finds its items", () => {
+    const actionRow: APIActionRowComponent<APIComponentInMessageActionRow> = {
+      type: ComponentType.ActionRow,
+      components: [overflowMenu],
+    };
+    expect(findComponentByCustomId([createComponent(actionRow)], "rename")).toBeInstanceOf(
+      MenuActionItemComponent,
+    );
+    expect(findComponentByCustomId([actionRow], "remove")).toBe(
+      overflowMenu.groups[0]!.components[1],
+    );
   });
 });
 

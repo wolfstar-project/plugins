@@ -45,6 +45,13 @@ export class DMChannel extends BaseDMChannel {
   /**
    * The ID of the user the direct message is with, when the payload included them.
    */
+  /**
+   * The IDs of the recipients, like discord.js's `DMChannel#recipientIds`.
+   */
+  public get recipientIds(): string[] {
+    return (this[kData].recipients ?? []).map((recipient) => recipient.id);
+  }
+
   public get recipientId(): string | null {
     return this[kData].recipients?.[0]?.id ?? null;
   }

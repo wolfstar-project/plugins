@@ -116,9 +116,11 @@ client.on(GatewayEvents.MessageCreate, (message) => console.log(message.content)
 | `shardReady`                                               | `shardId`, `user`                                       |
 | `clientReady`                                              | `client` — once, see below                              |
 | `shardResume` / `shardClose` / `shardError`                | `shardId` / `shardId, code` / `error, shardId`          |
+| `debug`                                                    | `message` — gateway debug output, per shard             |
 | `guildCreate`                                              | `guild`                                                 |
 | `guildUpdate`                                              | `oldGuild \| null`, `newGuild`                          |
 | `guildDelete`                                              | `guild \| null`, `data`                                 |
+| `guildAvailable` / `guildUnavailable`                      | `guild` — see below                                     |
 | `channelCreate` / `channelDelete`                          | `channel`                                               |
 | `channelUpdate`                                            | `oldChannel \| null`, `newChannel`                      |
 | `threadCreate` / `threadUpdate` / `threadDelete`           | same shapes as channels                                 |
@@ -147,6 +149,7 @@ client.on(GatewayEvents.MessageCreate, (message) => console.log(message.content)
 | `inviteDelete`                                             | `invite \| null`, `data`                                |
 | `voiceStateUpdate`                                         | `oldState \| null`, `newState`                          |
 | `voiceChannelStatusUpdate` / `voiceChannelStartTimeUpdate` | `oldChannel`, `newChannel`                              |
+| `voiceChannelEffectSend`                                   | `effect` (a `VoiceChannelEffect`)                       |
 | `channelInfo`                                              | `channels`, `guild \| null`                             |
 | `presenceUpdate`                                           | `oldPresence \| null`, `newPresence`                    |
 | `guildScheduledEventCreate` / `guildScheduledEventDelete`  | `event`                                                 |
@@ -169,15 +172,24 @@ client.on(GatewayEvents.MessageCreate, (message) => console.log(message.content)
 | `integrationDelete`                                        | `integration \| null`, `data`                           |
 | `entitlementCreate` / `entitlementDelete`                  | `entitlement`                                           |
 | `entitlementUpdate`                                        | `oldEntitlement \| null`, `newEntitlement`              |
+| `subscriptionCreate` / `subscriptionDelete`                | `subscription`                                          |
+| `subscriptionUpdate`                                       | `oldSubscription \| null`, `newSubscription`            |
+| `applicationCommandPermissionsUpdate`                      | `{ permissions, id, guildId, applicationId }`           |
 
 The previous state of update events and the entity of delete events come from the cache, and are
 `null` when it was not cached (or when the client has no cache). `data` is the raw dispatch data,
 which always identifies the deleted entity.
 
+`guildAvailable` follows `guildCreate` when the cache held the guild as unavailable: after an outage, and at startup
+for each guild `READY` lists. `guildUnavailable` follows `guildDelete` when a cached guild has an outage. Unlike
+discord.js, `guildCreate` and `guildDelete` are still emitted in both cases, and both events need a cache. The role
+events keep the names `guildRoleCreate`, `guildRoleUpdate` and `guildRoleDelete`; discord.js calls them `roleCreate`,
+`roleUpdate` and `roleDelete`.
+
 `clientReady` is emitted once, like discord.js's `Client#clientReady`: after every shard this client manages has
 connected, and every guild `READY` listed as initially unavailable became available (or `waitGuildTimeout`, `15_000`
 by default, elapsed — that timeout only bounds the wait on guilds, never on shards connecting).
-`client.isClientReady()` and `client.clientReadyAt` report it after the fact.
+`client.isClientReady()`, `client.clientReadyAt` and `client.uptime` report it after the fact.
 
 ```ts
 client.on(GatewayEvents.ClientReady, (client) =>
@@ -870,9 +882,16 @@ discord.js's derived getters are there too: `member.permissions`, `permissionsIn
 With an entity they need missing from the cache they throw `GuildUncached`, `GuildUncachedMe`,
 `ChannelUncached`, or `GuildMemberUncached`, as discord.js throws `GuildUncachedMe`.
 
-Each of them also has a `fetch*` twin (`fetchKickable()`, `fetchDeletable()`, `fetchEditable()`,
+Channels have the bot's permission getters of discord.js: `viewable`, `manageable` and `deletable`
+on guild channels, `joinable` on voice and stage channels, `speakable` on voice channels, and
+`viewable`, `manageable`, `editable`, `joinable`, `sendable` and `unarchivable` on threads, which read
+the permissions of their parent. `overwritesFor(member)`, `memberPermissions(member, checkAdmin)`,
+`rolePermissions(role, checkAdmin)` and `isSendable()` are there too. `joinable` does not check that a
+voice channel is full: the cache has no index of the voice states of a channel.
+
+Most getters also have a `fetch*` twin (`fetchKickable()`, `fetchDeletable()`, `fetchEditable()`,
 ...) that asks the API for what is not cached. Most twins are deprecated: the getter is the API, as
-in discord.js. They will be removed in a later release.
+in discord.js. They will be removed in a later release. The channel getters above have no twin.
 
 The getters skip a role that is not in the cache, without an error: `member.roles.highest` answers
 the highest role the cache holds and `member.permissions` the permissions of the roles it holds, so
@@ -1091,7 +1110,9 @@ await event.setStatus(GuildScheduledEventStatus.Active);
 `client.fetchGuildTemplate(code)`, `template.sync()`, `template.createGuild()`). Guilds fetch and
 edit their `WelcomeScreen`, their widget settings (`setWidgetSettings` patches `widgetEnabled` and
 `widgetChannelId`), and their `GuildOnboarding`, whose new prompts and options get placeholder IDs
-like discord.js's. `client.fetchGuildWidget(guildId)` returns the public `Widget`. Apart from
+like discord.js's. `client.fetchGuildWidget(guildId)` returns the public `Widget`, and
+`client.fetchGuildPreview(guild)` the `GuildPreview`. `client.generateInvite({ scopes })` builds the
+URL that adds the bot to a guild. Apart from
 integrations, Discord sends none of these over the gateway, so they are not cached.
 
 ```ts
@@ -1108,7 +1129,7 @@ console.log(widget.presenceCount, widget.imageURL(GuildWidgetStyle.Banner2));
 `client.webhooks` fetches, creates, edits, and deletes webhooks, and posts with their token, without
 the bot's authorization. Text, announcement, voice, stage, forum, and media channels have
 `fetchWebhooks` and `createWebhook`, guilds `fetchWebhooks`, and announcement channels
-`addFollower`. Webhooks are not cached: Discord only says that they changed (`webhooksUpdate`).
+`addFollower`. `client.deleteWebhook(id, { token })` deletes one. Webhooks are not cached: Discord only says that they changed (`webhooksUpdate`).
 
 ```ts
 const webhook = await channel.createWebhook({ name: "Howler" });

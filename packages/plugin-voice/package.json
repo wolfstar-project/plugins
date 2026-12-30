@@ -62,10 +62,10 @@
     "@discordjs/voice": "^0.19.2",
     "@sapphire/pieces": "^5.0.2",
     "@types/node": "22.15.21",
-    "@wolfstar/http-framework": "^7.0.3",
-    "@wolfstar/kit": "^0.3.1",
+    "@wolfstar/http-framework": "^7.1.0",
+    "@wolfstar/kit": "^0.3.4",
     "@wolfstar/plugin-gateway": "workspace:^",
-    "@wolfstar/schema": "^0.12.2"
+    "@wolfstar/schema": "^0.12.3"
   },
   "peerDependencies": {
     "@discordjs/voice": "^0.19.2",

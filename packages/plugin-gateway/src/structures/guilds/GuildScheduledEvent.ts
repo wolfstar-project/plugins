@@ -1,6 +1,15 @@
 import { cachedChannel, cachedGuild } from "../../util/cache.js";
 import type { ImageURLOptions } from "@discordjs/rest";
-import { GuildScheduledEventStatus, type APIGuildScheduledEvent } from "discord-api-types/v10";
+import {
+  GuildScheduledEventEntityType,
+  GuildScheduledEventStatus,
+  RouteBases,
+  type APIGuildScheduledEvent,
+} from "discord-api-types/v10";
+import type { InviteCreateOptions } from "../../managers/GuildInviteManager.js";
+import { resolveId, type IdResolvable } from "../../util/channels.js";
+import type { ImageResolvable } from "../../util/DataResolver.js";
+import { GatewayError } from "../../errors/GatewayError.js";
 import type { AnyChannel } from "../../managers/ChannelManager.js";
 import type {
   GuildScheduledEventEditOptions,
@@ -226,6 +235,38 @@ export class GuildScheduledEvent extends Structure<APIGuildScheduledEvent> {
 
   public setName(name: string, reason?: string): Promise<this> {
     return this.edit({ name, reason });
+  }
+
+  /**
+   * Sets the cover image of the event, like discord.js's `GuildScheduledEvent#setImage`.
+   *
+   * @param image The image, `null` to remove it.
+   * @param reason The reason for the audit log.
+   */
+  public setImage(image: ImageResolvable | null, reason?: string): Promise<this> {
+    return this.edit({ image, reason });
+  }
+
+  /**
+   * Creates an invite that links the event, like discord.js's `GuildScheduledEvent#createInviteURL`: an invite to the
+   * event's channel, or to `options.channel` for an external event, which has none.
+   *
+   * @param options The options of the invite, and the channel of an external event.
+   * @throws A `GatewayError` (`InviteOptionsMissingChannel`) for an external event without `options.channel`.
+   */
+  public async createInviteURL(
+    options: InviteCreateOptions & { channel?: IdResolvable } = {},
+  ): Promise<string> {
+    const { channel, ...rest } = options;
+    let channelId = this.channelId;
+    if (this.entityType === GuildScheduledEventEntityType.External) {
+      if (!channel) throw new GatewayError("InviteOptionsMissingChannel");
+      channelId = resolveId(channel);
+    }
+
+    if (!channelId) throw new GatewayError("InviteOptionsMissingChannel");
+    const invite = await this.client.guilds.invites(this.guildId).create(channelId, rest);
+    return `${RouteBases.invite}/${invite.code}?event=${this.id}`;
   }
 
   public setDescription(description: string | null, reason?: string): Promise<this> {

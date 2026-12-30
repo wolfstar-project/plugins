@@ -119,6 +119,15 @@ export class Webhook extends BaseWebhook {
     return this.type === WebhookType.Incoming;
   }
 
+  /**
+   * Whether a user, not an application, created the webhook, like discord.js's `Webhook#isUserCreated`: it is an
+   * incoming webhook whose owner is not a bot.
+   */
+  public isUserCreated(): boolean {
+    const { owner } = this;
+    return this.isIncoming() && owner !== null && !owner.bot;
+  }
+
   public isChannelFollower(): boolean {
     return this.type === WebhookType.ChannelFollower;
   }

@@ -31,6 +31,10 @@ export interface GuildPermissionsContext {
    * Every role of the guild, `@everyone` (whose ID is the guild's) included.
    */
   roles: readonly Pick<APIRole, "id" | "permissions">[];
+  /**
+   * Whether the owner and administrators get every permission, `true` by default.
+   */
+  checkAdmin?: boolean;
 }
 
 /**
@@ -40,7 +44,8 @@ export interface GuildPermissionsContext {
  * @param context The member and the guild's roles.
  */
 export function computeGuildPermissions(context: GuildPermissionsContext): PermissionsBitField {
-  if (context.userId === context.ownerId) {
+  const checkAdmin = context.checkAdmin ?? true;
+  if (checkAdmin && context.userId === context.ownerId) {
     return new PermissionsBitField(PermissionsBitField.All).freeze();
   }
 
@@ -50,7 +55,10 @@ export function computeGuildPermissions(context: GuildPermissionsContext): Permi
     if (granted.has(role.id)) bits |= BigInt(role.permissions);
   }
 
-  if ((bits & PermissionFlagsBits.Administrator) === PermissionFlagsBits.Administrator) {
+  if (
+    checkAdmin &&
+    (bits & PermissionFlagsBits.Administrator) === PermissionFlagsBits.Administrator
+  ) {
     bits = PermissionsBitField.All;
   }
 
@@ -85,6 +93,10 @@ export interface ChannelPermissionsContext {
    */
   roleIds: readonly Snowflake[];
   overwrites: readonly APIOverwrite[];
+  /**
+   * Whether administrators keep every permission, `true` by default.
+   */
+  checkAdmin?: boolean;
 }
 
 /**
@@ -98,7 +110,7 @@ export function computeChannelPermissions(
   base: Readonly<PermissionsBitField>,
   context: ChannelPermissionsContext,
 ): PermissionsBitField {
-  if (base.has(PermissionFlagsBits.Administrator)) {
+  if ((context.checkAdmin ?? true) && base.has(PermissionFlagsBits.Administrator, false)) {
     return new PermissionsBitField(PermissionsBitField.All).freeze();
   }
 
@@ -321,3 +333,21 @@ type OverwriteHolder = {
   parent_id?: string | null;
   permission_overwrites?: APIOverwrite[];
 };
+
+/**
+ * The bot's own member of a channel's guild, and its permissions in the channel (in the parent of a thread), from the
+ * cache alone. Synchronous when the cache is.
+ *
+ * @param channel The channel.
+ * @param guildId The ID of the channel's guild.
+ * @throws A `GatewayError` (`GuildUncachedMe`, `ChannelUncached`, `GuildUncached`) when a needed entity is not cached.
+ * @internal
+ */
+export function cachedMePermissionsIn(
+  channel: AnyChannel,
+  guildId: Snowflake,
+): Awaitable<{ me: GuildMember; permissions: PermissionsBitField }> {
+  return whenAll([requireMe(channel.client, guildId)], ([me]) =>
+    whenAll([computeCachedPermissionsIn(channel, me)], ([permissions]) => ({ me, permissions })),
+  );
+}

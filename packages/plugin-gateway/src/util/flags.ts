@@ -13,6 +13,7 @@ import {
   GuildSystemChannelFlags,
   RoleFlags,
   SKUFlags,
+  ThreadMemberFlags,
   UserFlags,
   type ActivityFlags,
   type AttachmentFlags,
@@ -163,4 +164,14 @@ export type SKUFlagsResolvable = BitFieldResolvable<SKUFlagsString>;
  */
 export class SKUFlagsBitField extends NumberFlagsBitField<SKUFlagsString> {
   public static override readonly Flags = SKUFlags;
+}
+
+export type ThreadMemberFlagsString = keyof typeof ThreadMemberFlags;
+export type ThreadMemberFlagsResolvable = BitFieldResolvable<ThreadMemberFlagsString>;
+
+/**
+ * The flags of a thread member, like discord.js's `ThreadMemberFlagsBitField`.
+ */
+export class ThreadMemberFlagsBitField extends NumberFlagsBitField<ThreadMemberFlagsString> {
+  public static override readonly Flags = ThreadMemberFlags;
 }

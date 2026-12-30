@@ -3,9 +3,11 @@ import type { APIEmbed, APIEmbedField, APIEmbedProvider } from "discord-api-type
 import { isDeepEqual } from "../../util/equal.js";
 import {
   transformAPIEmbedAsset,
+  transformAPIEmbedAudio,
   transformAPIEmbedAuthor,
   transformAPIEmbedFooter,
   type EmbedAssetData,
+  type EmbedAudioData,
   type EmbedAuthorData,
   type EmbedFooterData,
 } from "../../util/Transformers.js";
@@ -79,6 +81,14 @@ export class Embed extends BaseEmbed<""> {
   }
 
   /**
+   * The audio, camel-cased like discord.js's `Embed#audio`.
+   */
+  public get audio(): EmbedAudioData | null {
+    const { audio } = this[kData];
+    return audio ? transformAPIEmbedAudio(audio) : null;
+  }
+
+  /**
    * The author, camel-cased like discord.js's `Embed#author`.
    */
   public get author(): EmbedAuthorData | null {
@@ -114,7 +124,7 @@ export class Embed extends BaseEmbed<""> {
   /**
    * Whether this embed has the same data as another one, like discord.js's `Embed#equals`. Against an embed, the raw
    * data is compared in depth; against a raw embed, the author, color, description, footer, image, thumbnail,
-   * timestamp, title, URL, video, fields (a missing `inline` is `false`), and provider.
+   * timestamp, title, URL, video, audio, fields (a missing `inline` is `false`), and provider.
    *
    * @param other The embed, or raw embed data, to compare with.
    */
@@ -137,6 +147,7 @@ export class Embed extends BaseEmbed<""> {
       (data.title ?? null) === (other.title ?? null) &&
       (data.url ?? null) === (other.url ?? null) &&
       data.video?.url === other.video?.url &&
+      data.audio?.url === other.audio?.url &&
       isDeepEqual(embedFields(data), embedFields(other)) &&
       isDeepEqual(data.provider ?? null, other.provider ?? null)
     );

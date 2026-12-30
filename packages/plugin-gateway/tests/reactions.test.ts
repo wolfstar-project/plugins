@@ -98,13 +98,15 @@ describe("reaction events", () => {
       GatewayDispatchEvents.MessageReactionAdd,
       reaction(user.id, {
         member: { user, roles: [], joined_at: "2026-01-01T00:00:00.000Z" },
+        message_author_id: botId,
       }),
     );
 
     const [first, second] = calls;
     expect(first![0].count).toBe(1);
     expect(first![0].me).toBe(true);
-    expect(first![2]).toEqual({ userId: botId, type: 0, burst: false });
+    expect(first![2]).toEqual({ userId: botId, type: 0, burst: false, messageAuthorId: null });
+    expect(second![2].messageAuthorId).toBe(botId);
     expect(second![0].count).toBe(2);
     expect(second![1]).toBeInstanceOf(User);
     const cached = await client.messages.cache.get(client.messages.resolveKey("20", "30"));

@@ -433,3 +433,15 @@ describe("CachedManager", () => {
     expect(await client.cache!.members.get(`10:${user.id}`)).toMatchObject({ guild_id: "10" });
   });
 });
+
+describe("debug", () => {
+  test("GIVEN a gateway debug message THEN debug is emitted with the shard ID", () => {
+    const client = createClient();
+    const messages: string[] = [];
+    client.on("debug", (message) => void messages.push(message));
+
+    client.gateway.emit(WebSocketShardEvents.Debug, "Heartbeat acknowledged", 2);
+
+    expect(messages).toEqual(["[Gateway] [Shard 2] Heartbeat acknowledged"]);
+  });
+});

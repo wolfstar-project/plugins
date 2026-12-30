@@ -941,8 +941,15 @@ function hydrateGuildCreate(
     stickers,
     ...rest
   } = guild;
-  // Collections are stored in their own entity caches, keeping the guild entry small.
-  operations.push({ type: "upsert", store: "guilds", key: guild.id, raw: rest });
+  // Collections are stored in their own entity caches, keeping the guild entry small. A guild with data is available,
+  // even when Discord omits `unavailable`: a store that merges (the structure caches) must not keep the flag `READY` or
+  // an outage set.
+  operations.push({
+    type: "upsert",
+    store: "guilds",
+    key: guild.id,
+    raw: { ...rest, unavailable: false },
+  });
 
   for (const channel of channels ?? []) {
     operations.push({

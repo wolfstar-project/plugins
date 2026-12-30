@@ -465,8 +465,8 @@ describe("thread events", () => {
     );
 
     const [[previous, current]] = calls;
-    expect(previous?.flags).toBe(0);
-    expect(current.flags).toBe(2);
+    expect(previous?.flags.toJSON()).toBe(0);
+    expect(current.flags.toJSON()).toBe(2);
   });
 });
 

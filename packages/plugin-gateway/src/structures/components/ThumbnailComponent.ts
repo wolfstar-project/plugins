@@ -1,5 +1,5 @@
 import { ThumbnailComponent as BaseThumbnailComponent } from "@discordjs/structures";
-import type { APIThumbnailComponent } from "discord-api-types/v10";
+import { ThumbnailSize, type APIThumbnailComponent } from "discord-api-types/v10";
 import { Mixin } from "../Mixin.js";
 import { initStructure, kData, StructureMixin } from "../Structure.js";
 import { ComponentMixin } from "./Component.js";
@@ -33,6 +33,13 @@ export class ThumbnailComponent extends BaseThumbnailComponent<""> {
    */
   public override get description(): string | undefined {
     return this[kData].description ?? undefined;
+  }
+
+  /**
+   * The size of the thumbnail, `ThumbnailSize.LargeResponsive` by default.
+   */
+  public get size(): ThumbnailSize {
+    return this[kData].size ?? ThumbnailSize.LargeResponsive;
   }
 
   /**

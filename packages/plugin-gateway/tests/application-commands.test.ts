@@ -781,9 +781,11 @@ describe("ApplicationCommandPermissionsManager", () => {
     expect(await manager.fetch({ command: commandId })).toEqual([]);
   });
 
-  test("GIVEN a gateway permissions update THEN fetch reads it", async () => {
+  test("GIVEN a gateway permissions update THEN it is emitted and fetch reads it", async () => {
     const client = createClient();
     const get = vi.spyOn(container.rest, "get");
+    const updates: unknown[] = [];
+    client.on("applicationCommandPermissionsUpdate", (data) => void updates.push(data));
 
     client.gateway.emit(
       WebSocketShardEvents.Dispatch,
@@ -802,6 +804,16 @@ describe("ApplicationCommandPermissionsManager", () => {
       .permissions.fetch({ command: commandId });
     expect(permissions).toHaveLength(3);
     expect(get).not.toHaveBeenCalled();
+    // The same shape as discord.js's event.
+    const data = permissionsOf();
+    expect(updates).toEqual([
+      {
+        permissions: data.permissions,
+        id: data.id,
+        guildId: data.guild_id,
+        applicationId: data.application_id,
+      },
+    ]);
   });
 
   test("GIVEN fetch without a command THEN it returns the permissions of every command by ID", async () => {

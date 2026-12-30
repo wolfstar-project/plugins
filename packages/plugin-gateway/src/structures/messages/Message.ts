@@ -75,6 +75,7 @@ import {
   StructureMixin,
 } from "../Structure.js";
 import { User } from "../users/User.js";
+import { Application } from "../applications/Application.js";
 import { GatewayError } from "../../errors/GatewayError.js";
 import type {
   GuildTextBasedChannel,
@@ -234,6 +235,24 @@ export class Message<InGuild extends boolean = boolean> extends BaseMessage<Null
   public get author(): User {
     // Only a partial message lacks its author: it gets an empty user rather than a crash.
     return this[kRelations].author ?? new User(this[kData].author ?? ({} as never));
+  }
+
+  /**
+   * The user who triggered the message when it is not the author, like discord.js's `Message#actor`: the user who
+   * added the bot, for the join message of a bot. `null` otherwise.
+   */
+  public get actor(): User | null {
+    const { actor } = this[kData];
+    return actor ? new User(actor) : null;
+  }
+
+  /**
+   * The application of a Rich Presence invite message, like discord.js's `Message#groupActivityApplication`. `null`
+   * otherwise.
+   */
+  public get groupActivityApplication(): Application | null {
+    const { application } = this[kData];
+    return application?.id ? new Application({ ...application, id: application.id }) : null;
   }
 
   /**

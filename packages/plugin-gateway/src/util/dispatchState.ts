@@ -3,6 +3,7 @@ import type { Awaitable } from "@wolfstar/plugin-cache";
 import { GatewayDispatchEvents } from "discord-api-types/v10";
 import type { GatewayClient } from "../GatewayClient.js";
 import { MessageReaction } from "../structures/messages/MessageReaction.js";
+import { Subscription } from "../structures/monetization/Subscription.js";
 import { bindClient } from "../structures/Structure.js";
 
 /**
@@ -102,6 +103,11 @@ const reactions: DispatchStateCodec = {
  * A handler that gains a `before` needs an entry here; `tests/dispatch-state.test.ts` fails otherwise.
  */
 export const DispatchStateCodecs: { [Type in GatewayDispatchEvents]?: DispatchStateCodec } = {
+  // Whether the guild was unavailable before its `GUILD_CREATE`: `true` or `undefined`, plain data either way.
+  [GatewayDispatchEvents.GuildCreate]: {
+    serialize: (state) => state,
+    revive: (_client, state) => state,
+  },
   [GatewayDispatchEvents.GuildUpdate]: single((client) => client.guilds),
   [GatewayDispatchEvents.GuildDelete]: single((client) => client.guilds),
   [GatewayDispatchEvents.ChannelUpdate]: single((client) => client.channels),
@@ -154,6 +160,12 @@ export const DispatchStateCodecs: { [Type in GatewayDispatchEvents]?: DispatchSt
   ),
   [GatewayDispatchEvents.UserUpdate]: single((client) => client.users),
   [GatewayDispatchEvents.EntitlementUpdate]: single((client) => client.application.entitlements),
+  // No manager caches subscriptions, so the state is built again without one.
+  [GatewayDispatchEvents.SubscriptionUpdate]: {
+    serialize: (state) => (state === undefined ? undefined : (state as Serializable).toJSON()),
+    revive: (client, state) =>
+      state === undefined ? undefined : bindClient(new Subscription(state as never), client),
+  },
   [GatewayDispatchEvents.GuildEmojisUpdate]: list(
     (client, data) => client.guilds.emojis(data.guild_id),
     (data) => ({ guild_id: data.guild_id }),

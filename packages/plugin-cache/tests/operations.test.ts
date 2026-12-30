@@ -228,6 +228,23 @@ describe("applyGatewayDispatch", () => {
     expect(cache.members.has(memberKey("10", "1"))).toBe(true);
   });
 
+  test("GIVEN a GUILD_CREATE without unavailable THEN the guild is written as available", async () => {
+    const cache = createInMemoryCache();
+
+    await applyGatewayDispatch(
+      cache,
+      dispatch(GatewayDispatchEvents.Ready, {
+        user: { id: "1", username: "bot", discriminator: "0", global_name: null, avatar: null },
+        guilds: [{ id: "10", unavailable: true }],
+        session_id: "s",
+      }),
+    );
+    // Discord may omit `unavailable` from a guild with data: a cache store that merges must still clear the flag.
+    await applyGatewayDispatch(cache, dispatch(GatewayDispatchEvents.GuildCreate, guild("10")));
+
+    expect(cache.guilds.get("10")).toMatchObject({ name: "Pack", unavailable: false });
+  });
+
   test("GIVEN a MESSAGE_DELETE_BULK THEN every listed message is dropped", async () => {
     const cache = createInMemoryCache();
 
