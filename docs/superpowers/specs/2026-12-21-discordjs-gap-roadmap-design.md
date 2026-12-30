@@ -51,14 +51,14 @@ components, the color picker, invite target users) that discord.js already suppo
 
 ### Gateway events
 
-| discord.js event | Dispatch | State in `plugin-gateway` |
-| --- | --- | --- |
-| `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete` | `SUBSCRIPTION_*` | No handler. The manager roadmap (PR 5) promised them to keep the cache fresh. |
-| `applicationCommandPermissionsUpdate` | `APPLICATION_COMMAND_PERMISSIONS_UPDATE` | No handler. The manager roadmap (PR 4) listed it as a check. |
-| `voiceChannelEffectSend` | `VOICE_CHANNEL_EFFECT_SEND` | No handler and no `VoiceChannelEffect` structure. |
-| `guildAvailable`, `guildUnavailable` | `GUILD_CREATE`, `GUILD_DELETE` | Not emitted. **Verify** how `guildCreate` and `guildDelete` report an outage today. |
-| `guildMemberAvailable` | `GUILD_MEMBER_ADD` and chunks | Not emitted. **Verify** that partial members exist as a concept here. |
-| `debug`, `warn`, `invalidated` | none | Not emitted. `shardClose`, `shardError`, `shardReady`, `shardResume` exist. |
+| discord.js event                                                 | Dispatch                                 | State in `plugin-gateway`                                                           |
+| ---------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete` | `SUBSCRIPTION_*`                         | No handler. The manager roadmap (PR 5) promised them to keep the cache fresh.       |
+| `applicationCommandPermissionsUpdate`                            | `APPLICATION_COMMAND_PERMISSIONS_UPDATE` | No handler. The manager roadmap (PR 4) listed it as a check.                        |
+| `voiceChannelEffectSend`                                         | `VOICE_CHANNEL_EFFECT_SEND`              | No handler and no `VoiceChannelEffect` structure.                                   |
+| `guildAvailable`, `guildUnavailable`                             | `GUILD_CREATE`, `GUILD_DELETE`           | Not emitted. **Verify** how `guildCreate` and `guildDelete` report an outage today. |
+| `guildMemberAvailable`                                           | `GUILD_MEMBER_ADD` and chunks            | Not emitted. **Verify** that partial members exist as a concept here.               |
+| `debug`, `warn`, `invalidated`                                   | none                                     | Not emitted. `shardClose`, `shardError`, `shardReady`, `shardResume` exist.         |
 
 The other 71 dispatch handlers of discord.js have a matching `GatewayDispatchEvents` entry in the plugin. The role
 events exist under the names `guildRoleCreate`, `guildRoleUpdate`, `guildRoleDelete`; discord.js names them
@@ -109,19 +109,19 @@ Present today: `deletable`, `editable`, `manageable`, `permissionsLocked`, `perm
 
 ### Single members
 
-| Structure | Missing member |
-| --- | --- |
-| `Guild` | `vanityURLUses` |
-| `GuildScheduledEvent` | `createInviteURL()`, `setImage()` |
-| `GuildAuditLogsEntry` | `isAction()` |
-| `Message` | `actor` (#11778), `groupActivityApplication` |
-| `MessageReaction` add details | the message author ID (#11790) |
-| `Webhook` | `isUserCreated()` |
-| `DMChannel` | `recipientIds` |
-| Threads | `archivedAt`, `guildMembers` |
-| `GuildPreview` | `GuildPreviewEmoji` for its emojis |
-| `ThreadMember` | `ThreadMemberFlagsBitField` |
-| `GatewayClient` | `uptime`, `generateInvite()`, `fetchGuildPreview()`, `deleteWebhook()` |
+| Structure                     | Missing member                                                         |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `Guild`                       | `vanityURLUses`                                                        |
+| `GuildScheduledEvent`         | `createInviteURL()`, `setImage()`                                      |
+| `GuildAuditLogsEntry`         | `isAction()`                                                           |
+| `Message`                     | `actor` (#11778), `groupActivityApplication`                           |
+| `MessageReaction` add details | the message author ID (#11790)                                         |
+| `Webhook`                     | `isUserCreated()`                                                      |
+| `DMChannel`                   | `recipientIds`                                                         |
+| Threads                       | `archivedAt`, `guildMembers`                                           |
+| `GuildPreview`                | `GuildPreviewEmoji` for its emojis                                     |
+| `ThreadMember`                | `ThreadMemberFlagsBitField`                                            |
+| `GatewayClient`               | `uptime`, `generateInvite()`, `fetchGuildPreview()`, `deleteWebhook()` |
 
 **Verify**: the December presence work (#11794 `vr` client status, #11795 activity fields, #11796 assets in
 `Activity#equals`) and `GuildMember` voice mute and deaf outside voice (#11783). Most presence fields come from
@@ -151,16 +151,16 @@ and reaction collectors run on gateway events, so they are in scope (maintainer 
 
 Not ported until merged. Each one has a line in the tracking issue #354.
 
-| PR | Subject | Effect here |
-| --- | --- | --- |
-| #11784 | guild and channel permission endpoints | new manager methods |
-| #11785, #11786, #11787 | audit log: position updates, integration type, quarantine and voice status | `GuildAuditLogsEntry` |
-| #11765 (draft) | integration events on `Client` | the plugin already emits `integrationCreate`, `integrationUpdate`, `integrationDelete`; compare payloads |
-| #11738 | thread permission getters fix | port the fixed logic in PR C |
-| #11694 | asynchronous sweep filters | the plugin stores are asynchronous already; compare the API in PR F |
-| #11582 | `flags_new` on `ClientApplication` (breaking) | `ClientApplication#flags` |
-| #11480 | more attachment and embed fields | `Attachment`, `Embed` |
-| #11500 (draft) | `Message#threadable` | already present in the plugin |
+| PR                     | Subject                                                                    | Effect here                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| #11784                 | guild and channel permission endpoints                                     | new manager methods                                                                                      |
+| #11785, #11786, #11787 | audit log: position updates, integration type, quarantine and voice status | `GuildAuditLogsEntry`                                                                                    |
+| #11765 (draft)         | integration events on `Client`                                             | the plugin already emits `integrationCreate`, `integrationUpdate`, `integrationDelete`; compare payloads |
+| #11738                 | thread permission getters fix                                              | port the fixed logic in PR C                                                                             |
+| #11694                 | asynchronous sweep filters                                                 | the plugin stores are asynchronous already; compare the API in PR F                                      |
+| #11582                 | `flags_new` on `ClientApplication` (breaking)                              | `ClientApplication#flags`                                                                                |
+| #11480                 | more attachment and embed fields                                           | `Attachment`, `Embed`                                                                                    |
+| #11500 (draft)         | `Message#threadable`                                                       | already present in the plugin                                                                            |
 
 ## Approaches
 
@@ -174,17 +174,17 @@ Approach 1 is chosen because review time is the limit, and events fix the most v
 
 ## Pull requests
 
-| PR | Scope | Depends on | `plugin-cache` change |
-| --- | --- | --- | --- |
-| A | Events: `subscription*`, `applicationCommandPermissionsUpdate`, `voiceChannelEffectSend` with `VoiceChannelEffect`, `guildAvailable`, `guildUnavailable`, `debug`, `warn`, `invalidated` | none | `DispatchStateCodecs` entries for subscriptions and command permissions |
-| B | Components: collapsible, overflow menu, menu action item, color picker, thumbnail size, and the three **verify** items | maybe a `@discordjs/structures` bump | none |
-| C | Permission getters and `isSendable()` | none | none |
-| D | Single members and `GatewayClient` methods | none | none |
-| E | Application: activity instance, application URLs and keys, `IntegrationApplication` | none | application entity fields |
-| F | Sweepers: three methods and three filters | none | none |
-| G | Invite target users, `InviteRole`, `InviteFlagsBitField` | discord.js #11733 | none |
-| H | Message and reaction collectors | A is not required | none |
-| I | Issue #159 position and `transformResolved` follow-ups | none | possibly a guild index |
+| PR  | Scope                                                                                                                                                                                    | Depends on                           | `plugin-cache` change                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| A   | Events: `subscription*`, `applicationCommandPermissionsUpdate`, `voiceChannelEffectSend` with `VoiceChannelEffect`, `guildAvailable`, `guildUnavailable`, `debug`, `warn`, `invalidated` | none                                 | `DispatchStateCodecs` entries for subscriptions and command permissions |
+| B   | Components: collapsible, overflow menu, menu action item, color picker, thumbnail size, and the three **verify** items                                                                   | maybe a `@discordjs/structures` bump | none                                                                    |
+| C   | Permission getters and `isSendable()`                                                                                                                                                    | none                                 | none                                                                    |
+| D   | Single members and `GatewayClient` methods                                                                                                                                               | none                                 | none                                                                    |
+| E   | Application: activity instance, application URLs and keys, `IntegrationApplication`                                                                                                      | none                                 | application entity fields                                               |
+| F   | Sweepers: three methods and three filters                                                                                                                                                | none                                 | none                                                                    |
+| G   | Invite target users, `InviteRole`, `InviteFlagsBitField`                                                                                                                                 | discord.js #11733                    | none                                                                    |
+| H   | Message and reaction collectors                                                                                                                                                          | A is not required                    | none                                                                    |
+| I   | Issue #159 position and `transformResolved` follow-ups                                                                                                                                   | none                                 | possibly a guild index                                                  |
 
 ```mermaid
 flowchart LR
