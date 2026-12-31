@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      verify_npm_oidc:
+        description: Check registry authentication without publishing
+        type: boolean
+        default: false
 
 env:
   CI: true
@@ -16,12 +21,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify_npm_oidc:
+    name: Verify npm OIDC (no publishing)
+    if: github.repository_owner == 'wolfstar-project' && github.event_name == 'workflow_dispatch' && inputs.verify_npm_oidc
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Check package-scoped token exchange
+        run: |
+          node --input-type=module <<'JS'
+          const packages = ["@wolfstar/plugin-command-data","@wolfstar/plugin-linked-roles","@wolfstar/plugin-opentelemetry","@wolfstar/plugin-gateway"];
+          const request = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+          const credential = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+          if (!request || !credential) throw new Error('GitHub Actions OIDC is unavailable');
+          const issuer = new URL(request);
+          if (issuer.protocol !== 'https:' || !issuer.hostname.endsWith('.actions.githubusercontent.com')) throw new Error('Unexpected GitHub OIDC endpoint');
+          issuer.searchParams.set('audience', 'npm:registry.npmjs.org');
+          const tokenResponse = await fetch(issuer, {
+            headers: { authorization: `Bearer ${credential}` },
+            redirect: 'error',
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!tokenResponse.ok) throw new Error(`GitHub OIDC request: HTTP ${tokenResponse.status}`);
+          const { value } = await tokenResponse.json();
+          if (typeof value !== 'string' || !value) throw new Error('GitHub did not return an ID token');
+          let failed = false;
+          for (const name of packages) {
+            const endpoint = new URL('/-/npm/v1/oidc/token/exchange/package/' + name.replace('/', '%2f'), 'https://registry.npmjs.org');
+            try {
+              const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { authorization: `Bearer ${value}` },
+                redirect: 'error',
+                signal: AbortSignal.timeout(15000),
+              });
+              let accepted = false;
+              if (response.ok) {
+                const result = await response.json();
+                accepted = typeof result.token === 'string' && result.token.length > 0;
+              } else {
+                await response.body?.cancel();
+              }
+              console.log(`${name}: HTTP ${response.status} (${accepted ? 'accepted' : 'not accepted'})`);
+              failed ||= !accepted;
+            } catch {
+              console.log(`${name}: exchange failed before a result could be verified`);
+              failed = true;
+            }
+          }
+          process.exitCode = failed ? 1 : 0;
+          JS
+
   snapshot_filter:
     name: Snapshot filter
     runs-on: ubuntu-latest
     if: |
       github.repository_owner == 'wolfstar-project'
       && github.ref == 'refs/heads/main'
+      && !inputs.verify_npm_oidc
       && (
           (github.event_name == 'push' && !contains(github.event.head_commit.message, 'chore: version packages') && !contains(github.event.head_commit.message, 'chore: update changelog and release'))
           || github.event_name == 'workflow_dispatch'
@@ -99,7 +157,7 @@ jobs:
   release:
     name: Create Release PR or Publish
     runs-on: ubuntu-latest
-    if: github.repository_owner == 'wolfstar-project' && github.ref == 'refs/heads/main'
+    if: github.repository_owner == 'wolfstar-project' && github.ref == 'refs/heads/main' && !inputs.verify_npm_oidc
     permissions:
       contents: read
       id-token: write
