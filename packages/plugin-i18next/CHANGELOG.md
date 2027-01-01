@@ -1,5 +1,11 @@
 # @wolfstar/plugin-i18next
 
+## 5.1.0
+
+### Minor Changes
+
+- [#361](https://github.com/wolfstar-project/plugins/pull/361) [`7127791`](https://github.com/wolfstar-project/plugins/commit/71277912cc6e34737e178e281dca88f3593d16ac) - Add the `resources` option: the translations themselves, by language and namespace, for a runtime with no languages directory to read, such as a Cloudflare Worker Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 5.0.1
 
 ### Patch Changes

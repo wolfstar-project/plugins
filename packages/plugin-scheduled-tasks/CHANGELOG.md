@@ -1,5 +1,11 @@
 # @wolfstar/plugin-scheduled-tasks
 
+## 0.7.0
+
+### Minor Changes
+
+- [#362](https://github.com/wolfstar-project/plugins/pull/362) [`b2f6b74`](https://github.com/wolfstar-project/plugins/commit/b2f6b741dc5204e253674757452ce798acbe131e) - Add the `consume` option: with `false` the process creates, lists and deletes tasks without running them, for a bot whose tasks run in another process Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 0.6.1
 
 ### Patch Changes
