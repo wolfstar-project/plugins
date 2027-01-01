@@ -40,6 +40,7 @@ export default definePlugin((pluginOptions: ScheduledTasksPluginOptions = {}) =>
     container.tasks = new ScheduledTaskHandler({
       queue,
       bull: { ...bull, connection: bull.connection },
+      consume: options.tasks?.consume ?? pluginOptions.consume,
       ready: options.tasks?.ready ?? pluginOptions.ready,
       readyTimeout: options.tasks?.readyTimeout ?? pluginOptions.readyTimeout,
       readyDelay: options.tasks?.readyDelay ?? pluginOptions.readyDelay,
@@ -60,6 +61,8 @@ export default definePlugin((pluginOptions: ScheduledTasksPluginOptions = {}) =>
 
   // Runs once every piece is loaded: the worker can only resolve a job's task from here on.
   postListen(client) {
+    if (!container.tasks.consumes) return;
+
     container.tasks.start();
 
     // Not awaited: BullMQ holds commands until Redis is reachable, which would hold `listen()` for as long as it is not.

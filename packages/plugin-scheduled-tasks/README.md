@@ -83,6 +83,7 @@ Use one of the two ways, not both.
 | -------------------- | ------------------- | ---------------------------------------------------------------------------------- |
 | `bull`               |                     | BullMQ's `QueueOptions`. `bull.connection` is required and is also the worker's.   |
 | `queue`              | `"scheduled-tasks"` | The name of the BullMQ queue.                                                      |
+| `consume`            | `true`              | Whether this process runs the tasks, or only creates them. See below.              |
 | `loadErrorListeners` | `true`              | Load the listeners that log task and connection errors through `container.logger`. |
 | `ready`              |                     | Tells whether the app is ready, for tasks that wait for it. See below.             |
 | `readyTimeout`       | `30000`             | How long a job waits for `ready`, in milliseconds.                                 |
@@ -192,6 +193,17 @@ the app is ready.
 `ready` is a function, so it cannot be written in `stars.config`: use `scheduledTasks()` or
 `ClientOptions.tasks`. The worker runs one job at a time, so a job that is waiting holds back the
 other tasks for up to `readyTimeout`. Lower it if that matters.
+
+### Creating tasks without running them
+
+With `consume: false` a process creates, lists and deletes tasks but never runs one, and it leaves
+the schedules of the repeated tasks alone. Another process with the same queue and `prefix` has to
+run them. This suits a bot that serves its interactions from one process and holds the gateway in
+another, for example a Cloudflare Worker next to a Node.js process:
+
+```ts
+scheduledTasks({ bull: { connection }, consume: false });
+```
 
 ### Events
 

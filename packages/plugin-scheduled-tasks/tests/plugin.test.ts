@@ -107,6 +107,28 @@ describe("scheduledTasks", () => {
     expect(() => createClient()).toThrow(/@wolfstar\/plugin-scheduled-tasks.*bull\.connection/s);
   });
 
+  test("GIVEN consume false THEN tasks are created but this process never runs them", async () => {
+    const client = createClient({ bull: { connection }, consume: false });
+    await loadTask(container.stores.get("scheduled-tasks"), "sweep", { interval: 1000 });
+    const createRepeated = vi.spyOn(container.tasks, "createRepeated");
+
+    await scheduledTasks().postListen(client, client.options);
+    await container.tasks.create("once" as never, 1000);
+
+    expect(Worker.instances).toHaveLength(0);
+    // The process that runs the tasks owns their schedules too.
+    expect(createRepeated).not.toHaveBeenCalled();
+    expect([...Queue.instances.at(-1)!.jobs.values()]).toMatchObject([{ name: "once" }]);
+    await expect(container.tasks.close()).resolves.toBeUndefined();
+    expect(Queue.instances.at(-1)!.closed).toBe(true);
+  });
+
+  test("GIVEN consume false on the client THEN it overrides the plugin's", () => {
+    createClient({ bull: { connection }, consume: true }, { tasks: { consume: false } });
+
+    expect(Worker.instances).toHaveLength(0);
+  });
+
   test("GIVEN the defaults THEN the error listeners are loaded", async () => {
     const names = await loadedListeners(() => createClient({ bull: { connection } }));
 

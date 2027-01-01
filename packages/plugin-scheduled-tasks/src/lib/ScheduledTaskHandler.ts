@@ -43,8 +43,14 @@ export class ScheduledTaskHandler {
    */
   public readonly queue: string;
 
+  /**
+   * Whether this process runs the tasks, or only creates them.
+   */
+  public readonly consumes: boolean;
+
   #client: BullClient;
-  #worker: Worker;
+  /** `null` when this process does not run the tasks. */
+  #worker: Worker | null;
   #started = false;
   #ready: ScheduledTaskHandlerOptions["ready"];
   #readyTimeout: number;
@@ -53,6 +59,7 @@ export class ScheduledTaskHandler {
   public constructor(options: ScheduledTaskHandlerOptions) {
     this.queue = options.queue ?? "scheduled-tasks";
     this.options = options.bull;
+    this.consumes = options.consume ?? true;
     this.#ready = options.ready;
     this.#readyTimeout = options.readyTimeout ?? DefaultReadyTimeout;
     this.#readyDelay = options.readyDelay ?? DefaultReadyDelay;
@@ -60,12 +67,14 @@ export class ScheduledTaskHandler {
     this.#client = new Queue(this.queue, this.options);
     // `autorun: false`: the worker only starts consuming in `start()`, once the task pieces are loaded. A worker
     // that ran from here would take jobs whose piece is not in the store yet, and they would be lost as not found.
-    this.#worker = new Worker(
-      this.queue,
-      async (job, token) =>
-        this.run({ name: job.name as ScheduledTasksKeys, payload: job.data }, { job, token }),
-      { ...toWorkerOptions(this.options), autorun: false },
-    );
+    this.#worker = this.consumes
+      ? new Worker(
+          this.queue,
+          async (job, token) =>
+            this.run({ name: job.name as ScheduledTasksKeys, payload: job.data }, { job, token }),
+          { ...toWorkerOptions(this.options), autorun: false },
+        )
+      : null;
 
     this.#client.on("error", (error) => {
       if (isNotConnectionError(error)) {
@@ -74,7 +83,7 @@ export class ScheduledTaskHandler {
         container.client.emit(ScheduledTaskEvents.ScheduledTaskStrategyConnectError, error);
       }
     });
-    this.#worker.on("error", (error) => this.#emitWorkerError(error));
+    this.#worker?.on("error", (error) => this.#emitWorkerError(error));
   }
 
   public get client(): BullClient {
@@ -82,13 +91,14 @@ export class ScheduledTaskHandler {
   }
 
   /**
-   * Starts the worker, which runs the tasks as their jobs become due. Calling it again does nothing.
+   * Starts the worker, which runs the tasks as their jobs become due. Calling it again does nothing, nor does calling
+   * it with the `consume` option set to `false`.
    *
    * @remarks
    * The plugin calls it from `postListen`, after the task pieces are loaded.
    */
   public start(): void {
-    if (this.#started) return;
+    if (this.#started || this.#worker === null) return;
     this.#started = true;
 
     // `run()` only settles when the worker closes, so it is not awaited.
@@ -99,7 +109,7 @@ export class ScheduledTaskHandler {
    * Closes the internal client and worker.
    */
   public async close(): Promise<void> {
-    await Promise.all([this.#client.close(), this.#worker.close()]);
+    await Promise.all([this.#client.close(), this.#worker?.close()]);
   }
 
   /**
