@@ -9,7 +9,7 @@ import type {
   LocaleString,
   LocalizationMap,
 } from "discord-api-types/v10";
-import type { FlatNamespace, InitOptions, TypeOptions } from "i18next";
+import type { FlatNamespace, InitOptions, Resource, TypeOptions } from "i18next";
 
 /**
  * This is a re-exported type from i18next.
@@ -201,6 +201,23 @@ export interface InternationalizationOptions {
    * @default `rootDirectory/languages`
    */
   defaultLanguageDirectory?: string;
+
+  /**
+   * The translations themselves, by language and then by namespace, for a runtime with no languages directory to read
+   * (a Cloudflare Worker, or a build that bundles its files).
+   *
+   * @remarks
+   * When set, no file is read: {@link InternationalizationOptions.defaultLanguageDirectory},
+   * {@link InternationalizationOptions.backend} and {@link InternationalizationOptions.hmr} are ignored.
+   *
+   * @example
+   * ```typescript
+   * import ping from './languages/en-US/commands/ping.json' with { type: 'json' };
+   *
+   * const client = new Client({ i18n: { resources: { 'en-US': { 'commands/ping': ping } } } });
+   * ```
+   */
+  resources?: Resource;
 
   /**
    * The default value to be used if a specific language key isn't found. Defaults to

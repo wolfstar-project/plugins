@@ -31,7 +31,8 @@ export async function initI18n(): Promise<void> {
  * @returns The chokidar watcher, or `null` when HMR is not enabled.
  */
 export function watchLanguages(options: ClientOptions): FSWatcher | null {
-  if (!options.i18n?.hmr?.enabled) return null;
+  // Translations given as `resources` come from no directory:
+  if (!options.i18n?.hmr?.enabled || options.i18n.resources) return null;
 
   console.info("[plugin-i18next] HMR enabled. Watching for language changes.");
 
