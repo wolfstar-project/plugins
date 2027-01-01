@@ -108,6 +108,20 @@ languages/
 
 Every top-level directory is a language, every nested `.json` file is a namespace (`commands/ping`).
 
+### Bundled languages
+
+A runtime with no directory to read, such as a Cloudflare Worker, takes the translations themselves
+with `resources`, by language and then by namespace:
+
+```ts
+import ping from "./languages/en-US/commands/ping.json" with { type: "json" };
+
+const client = new Client({ i18n: { resources: { "en-US": { "commands/ping": ping } } } });
+```
+
+No file is read then: `defaultLanguageDirectory`, `backend` and `hmr` are ignored. A package that
+adds its own translations through `backend.paths` needs them in `resources` too.
+
 ### Typed keys
 
 Keys are typed through i18next's own `CustomTypeOptions` augmentation. Generate it from the locale
@@ -286,6 +300,7 @@ the watcher from.
 | -------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
 | `defaultName`              | `string`                                 | The locale used when none of an interaction's locales is loaded. Defaults to `'en-US'`. |
 | `defaultLanguageDirectory` | `string`                                 | Where to look for languages. Defaults to `<root>/languages`.                            |
+| `resources`                | `Resource`                               | The translations themselves, for a runtime with no directory to read. See above.        |
 | `defaultMissingKey`        | `string`                                 | The key used to render missing keys, e.g. `'default:default'`.                          |
 | `defaultNS`                | `string`                                 | The namespace prefixed to keys that don't specify one. Defaults to `'default'`.         |
 | `backend`                  | `Backend.Options`                        | Extra `@wolfstar/i18next-backend` paths.                                                |

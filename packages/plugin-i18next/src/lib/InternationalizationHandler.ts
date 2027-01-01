@@ -8,6 +8,7 @@ import i18next, {
   type InterpolationMap,
   type Namespace,
   type ParseKeys,
+  type Resource,
   type TFunction,
   type TFunctionProcessReturnValue,
   type TFunctionReturn,
@@ -120,16 +121,19 @@ export class InternationalizationHandler {
    * in {@link InternationalizationHandler.languages}.
    */
   public async init() {
-    const { namespaces, languages } = await this.walkRootDirectory(this.languagesDirectory);
+    const { resources } = this.options;
+    const { namespaces, languages } = resources
+      ? listResources(resources)
+      : await this.walkRootDirectory(this.languagesDirectory);
     const userOptions = isFunction(this.options.i18next)
       ? this.options.i18next(namespaces, languages)
       : this.options.i18next;
     const ignoreJSONStructure = userOptions?.ignoreJSONStructure ?? false;
     const skipOnVariables = userOptions?.interpolation?.skipOnVariables ?? false;
 
-    i18next.use(Backend);
+    if (!resources) i18next.use(Backend);
     await i18next.init({
-      backend: this.backendOptions,
+      ...(resources ? { resources } : { backend: this.backendOptions }),
       fallbackLng: this.options.defaultName ?? "en-US",
       initAsync: false,
       interpolation: {
@@ -356,6 +360,9 @@ export class InternationalizationHandler {
    * `@wolfstar/plugin-i18next/plugin` factory starts.
    */
   public reloadResources(): Promise<void> {
+    // The translations given as `resources` have no file to be read again from:
+    if (this.options.resources) return Promise.resolve();
+
     // Serialize reloads: the watcher can fire several events for a single edit (`addDir` followed by
     // `add`, for instance), and overlapping `i18next.loadLanguages` calls would race each other.
     this.reloadTask = this.reloadTask.then(() => this.performReload());
@@ -431,4 +438,13 @@ export class InternationalizationHandler {
       }
     }
   }
+}
+
+/**
+ * The languages and the namespaces of the translations given as `resources`, as the walk of a languages directory finds
+ * them.
+ */
+function listResources(resources: Resource) {
+  const namespaces = new Set(Object.values(resources).flatMap((language) => Object.keys(language)));
+  return { namespaces: [...namespaces], languages: Object.keys(resources) };
 }
