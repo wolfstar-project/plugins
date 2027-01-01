@@ -52,7 +52,7 @@ interface EventContext {
 type Listener = (...args: any[]) => void;
 
 const { storage, useLogger } = createLoggerStorage(
-  "an interaction. Make sure the evlog plugin is registered before the logger plugin.",
+  "an interaction. Make sure the evlog plugin is registered before the logger plugin. Cloudflare Workers do not support it.",
   "@wolfstar/plugin-logger:interaction",
 );
 
