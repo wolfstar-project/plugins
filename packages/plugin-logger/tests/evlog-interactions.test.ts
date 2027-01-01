@@ -1,4 +1,5 @@
 import { Client } from "@wolfstar/http-framework";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import evlogPlugin, { useInteractionLogger } from "../src/evlog-plugin";
 import loggerPlugin from "../src/plugin";
@@ -260,5 +261,23 @@ describe("useInteractionLogger", () => {
     client.emit("commandFinish", context as never);
 
     expect(() => useInteractionLogger()).toThrow();
+  });
+
+  test("GIVEN a runtime without `enterWith` (Cloudflare Workers) THEN the event is still drained and only the logger is out of reach", async () => {
+    const enterWith = vi.spyOn(AsyncLocalStorage.prototype, "enterWith").mockImplementation(() => {
+      throw new Error("asyncLocalStorage.enterWith() is not implemented");
+    });
+    try {
+      const client = createClient();
+
+      await run(client, command(), () => {
+        expect(() => useInteractionLogger()).toThrow();
+      });
+
+      await vi.waitFor(() => expect(events).toHaveLength(1));
+      expect(events[0]).toMatchObject({ path: "ping", outcome: "success" });
+    } finally {
+      enterWith.mockRestore();
+    }
   });
 });

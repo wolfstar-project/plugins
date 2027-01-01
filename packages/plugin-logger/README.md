@@ -140,6 +140,9 @@ import { useInteractionLogger } from "@wolfstar/plugin-logger/evlog/plugin";
 useInteractionLogger().set({ cart: { items: 3 } });
 ```
 
+Cloudflare Workers do not support `AsyncLocalStorage#enterWith`: there the wide events are drained as
+usual, but `useInteractionLogger()` always throws.
+
 Without Stars, give the drain to the plugin directly, evlog first:
 
 ```ts

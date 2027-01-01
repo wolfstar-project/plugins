@@ -129,7 +129,7 @@ export function attachInteractionLogging(
       const logger = begin(context);
       loggers.set(context, logger);
       // Not `run()`: nothing here wraps the command, the flow that emitted this event runs it next.
-      storage.enterWith(logger);
+      enter(logger);
     });
     on(success, (context: EventContext) => {
       loggers.get(context)?.set({ outcome: "success" });
@@ -143,10 +143,22 @@ export function attachInteractionLogging(
       const logger = loggers.get(context);
       loggers.delete(context);
       // What `storage.run` ending would do: past the finish, the rest of the flow has no logger.
-      storage.enterWith(undefined as never);
+      enter(undefined);
       // `emit` reports a failing drain on its own; nothing here may take an interaction down.
       void Promise.resolve(logger?.emit()).catch(() => undefined);
     });
+  }
+}
+
+/**
+ * Makes `logger` the one {@link useInteractionLogger} returns for the rest of the flow.
+ */
+function enter(logger: RequestLogger | undefined): void {
+  try {
+    storage.enterWith(logger as RequestLogger);
+  } catch {
+    // Cloudflare Workers define `enterWith` but throw when it is called. The wide event needs none of it, and
+    // `useInteractionLogger` already tells who calls it that there is no logger.
   }
 }
 
