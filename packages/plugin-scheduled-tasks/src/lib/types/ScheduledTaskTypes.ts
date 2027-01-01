@@ -15,6 +15,17 @@ export interface ScheduledTaskHandlerOptions {
    */
   bull: QueueOptions;
   /**
+   * Whether this process runs the tasks. With `false` it only creates, lists and deletes them: it opens no BullMQ
+   * worker, and leaves the schedules of the repeated tasks to the process that runs them.
+   *
+   * @remarks
+   * For a process that cannot or must not run tasks while another one does, such as a Cloudflare Worker that serves the
+   * interactions next to a Node.js process that holds the gateway.
+   *
+   * @default true
+   */
+  consume?: boolean;
+  /**
    * Whether the app is ready to run the tasks that set the `waitForReady` task option: `true` or a promise
    * that resolves (to anything but `false`) means it is. A job waits for it before its task runs.
    *
