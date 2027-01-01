@@ -1,3 +1,5 @@
+// Brings the framework into the program, or a reader of this entry alone (TypeDoc) cannot augment it below:
+import type {} from "@wolfstar/http-framework";
 import type { DefaultNamespace, Namespace } from "i18next";
 import type { InternationalizationHandler } from "./lib/InternationalizationHandler";
 import type { InternationalizationOptions } from "./lib/types";

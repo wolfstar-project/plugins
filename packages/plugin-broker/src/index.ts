@@ -1,3 +1,5 @@
+import "./augmentations.js";
+
 export { BrokerConsumer, type BrokerConsumerOptions } from "./BrokerConsumer.js";
 export { BrokerListener } from "./BrokerListener.js";
 export {
