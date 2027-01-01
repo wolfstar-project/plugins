@@ -1,5 +1,11 @@
 # @wolfstar/plugin-logger
 
+## 0.7.2
+
+### Patch Changes
+
+- [#364](https://github.com/wolfstar-project/plugins/pull/364) [`6e8368f`](https://github.com/wolfstar-project/plugins/commit/6e8368f07d69b60cf02be444dbe370a8ea14f96a) - Keep the evlog interaction events from failing every command on Cloudflare Workers, which do not support `AsyncLocalStorage#enterWith` Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 0.7.1
 
 ### Patch Changes
