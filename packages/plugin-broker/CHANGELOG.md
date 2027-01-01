@@ -1,5 +1,11 @@
 # @wolfstar/plugin-broker
 
+## 0.11.2
+
+### Patch Changes
+
+- [#365](https://github.com/wolfstar-project/plugins/pull/365) [`e3756dc`](https://github.com/wolfstar-project/plugins/commit/e3756dc9deb945b205293a2318ae7bcd4eccd335) - Type `container.broker`, `ClientOptions.broker` and the `"broker"` emitter for who imports only the main entry Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 0.11.1
 
 ### Patch Changes
