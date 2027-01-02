@@ -602,6 +602,27 @@ describe("publishWithStaging", () => {
     expect(directAttempts).toEqual(["@wolfstar/base", "@wolfstar/base", "@wolfstar/dependent"]);
   });
 
+  it("gives a held back dependent its own attempts", () => {
+    const { directAttempts } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/base")], [makePublishRelease("@wolfstar/dependent")]],
+      versionsByPackage: { "@wolfstar/base": ["0.9.0"], "@wolfstar/dependent": ["0.9.0"] },
+      failuresByPackage: { "@wolfstar/base": 2, "@wolfstar/dependent": 1 },
+    });
+
+    publishWithStaging({
+      dependencies: new Map([["@wolfstar/dependent", new Set(["@wolfstar/base"])]]),
+      retryDelayMs: 0,
+    });
+
+    expect(directAttempts).toEqual([
+      "@wolfstar/base",
+      "@wolfstar/base",
+      "@wolfstar/base",
+      "@wolfstar/dependent",
+      "@wolfstar/dependent",
+    ]);
+  });
+
   it("never publishes a dependent of a package that keeps failing", () => {
     const { directAttempts } = mockChildCommands({
       plan: [[makePublishRelease("@wolfstar/base")], [makePublishRelease("@wolfstar/dependent")]],
@@ -616,7 +637,13 @@ describe("publishWithStaging", () => {
       }),
     ).toThrow("process.exit(1)");
 
-    expect(directAttempts).not.toContain("@wolfstar/dependent");
+    expect(directAttempts).toEqual(["@wolfstar/base", "@wolfstar/base", "@wolfstar/base"]);
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^::error::Not published: @wolfstar\/base@1\.0\.0\. /),
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      "::warning::Held back, because they need a package that was not published: @wolfstar/dependent@1.0.0",
+    );
   });
 
   it("runs pnpm build without NPM_STAGE_TOKEN or NODE_AUTH_TOKEN when build is enabled", () => {

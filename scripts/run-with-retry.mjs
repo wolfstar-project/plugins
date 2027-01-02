@@ -10,35 +10,47 @@ function sleepSync(ms) {
  * new version, and until then a second publish of it fails with a 409. One `publish` call per
  * release makes each outcome known without asking the registry.
  *
- * A release that needs a failed one waits for it. Releases that do not need it still publish.
+ * A release that needs a failed one waits for it, without using up its own attempts. Releases that do
+ * not need it still publish.
  *
  * @template {{ name: string }} T
  * @param {readonly T[]} releases ordered by dependency
  * @param {(release: T) => boolean} publish whether the release was published
  * @param {{ dependencies: ReadonlyMap<string, ReadonlySet<string>>, attempts?: number, delayMs?: number }} options
- * @returns {T[]} the releases that were not published
+ * @returns {{ failed: T[], held: T[] }} what was not published: `failed` used every attempt, `held` was never tried
  */
 export function publishWithRetry(
   releases,
   publish,
   { dependencies, attempts = 3, delayMs = 20_000 },
 ) {
-  let pending = [...releases];
-  for (let attempt = 1; attempt <= attempts && pending.length > 0; attempt++) {
-    if (attempt > 1) {
-      const names = pending.map((release) => release.name).join(", ");
-      console.log(`Retrying in ${delayMs}ms (attempt ${attempt}/${attempts}): ${names}`);
-      sleepSync(delayMs);
-    }
+  /** @type {Map<string, number>} */
+  const failures = new Map();
+  const failuresOf = (/** @type {T} */ release) => failures.get(release.name) ?? 0;
 
+  let pending = [...releases];
+  for (;;) {
     const unpublished = new Set();
     pending = pending.filter((release) => {
-      const required = dependencies.get(release.name) ?? new Set();
-      const isBlocked = [...required].some((name) => unpublished.has(name));
-      if (!isBlocked && publish(release)) return false;
+      const isHeld = [...(dependencies.get(release.name) ?? [])].some((name) =>
+        unpublished.has(name),
+      );
+      if (!isHeld && failuresOf(release) < attempts) {
+        if (publish(release)) return false;
+        failures.set(release.name, failuresOf(release) + 1);
+      }
       unpublished.add(release.name);
       return true;
     });
+
+    const failed = pending.filter((release) => failuresOf(release) > 0);
+    const retryable = failed.filter((release) => failuresOf(release) < attempts);
+    if (retryable.length === 0) {
+      return { failed, held: pending.filter((release) => failuresOf(release) === 0) };
+    }
+    console.log(
+      `Retrying in ${delayMs}ms: ${retryable.map((release) => `${release.name} (attempt ${failuresOf(release) + 1}/${attempts})`).join(", ")}`,
+    );
+    sleepSync(delayMs);
   }
-  return pending;
 }

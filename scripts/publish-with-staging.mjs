@@ -254,10 +254,10 @@ function packPlan(plan, dir) {
  *
  * @param {Release[][]} plan
  * @param {{ gitTag: boolean, dependencies: ReadonlyMap<string, ReadonlySet<string>>, retryDelayMs?: number }} options
- * @returns {Release[]} the releases that were not published
+ * @returns {{ failed: Release[], held: Release[] }} the releases that were not published
  */
 function publishDirect(plan, { gitTag, dependencies, retryDelayMs }) {
-  if (plan.length === 0) return [];
+  if (plan.length === 0) return { failed: [], held: [] };
   const dir = `${workDir}/direct`;
   packPlan(plan, dir);
   const packedPlanFile = new URL(`${dir}/publish-plan.json`, rootDir);
@@ -383,11 +383,17 @@ export function publishWithStaging({
       }
     }
 
-    const unpublished = publishDirect(direct, { gitTag, dependencies, retryDelayMs });
-    if (unpublished.length > 0) {
-      const list = unpublished.map((release) => `${release.name}@${release.version}`).join(", ");
+    const { failed, held } = publishDirect(direct, { gitTag, dependencies, retryDelayMs });
+    const listOf = (/** @type {Release[]} */ releases) =>
+      releases.map((release) => `${release.name}@${release.version}`).join(", ");
+    if (held.length > 0) {
       console.log(
-        `::error::Not published: ${list}. If npm answers 404 on every attempt, check the Trusted Publisher of the package on npmjs.com. The other packages are published.`,
+        `::warning::Held back, because they need a package that was not published: ${listOf(held)}`,
+      );
+    }
+    if (failed.length > 0) {
+      console.log(
+        `::error::Not published: ${listOf(failed)}. If npm answers 404 on every attempt, check the Trusted Publisher of the package on npmjs.com.`,
       );
       process.exit(1);
     }
