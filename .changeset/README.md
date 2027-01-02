@@ -106,8 +106,8 @@ npmjs.com** (cannot be done from this repo):
    - A version that is already staged is not staged again on the next push. If staging fails
      (an expired or too narrow `NPM_STAGE_TOKEN` is the usual cause) the step ends with an
      `::error::` annotation naming the token; the packages that publish through OIDC have been
-     published, but `changesets/action` reports the step as failed and skips their git tags and
-     the announcement, so check the token first and re-run the job.
+     published, tagged and announced, but the step still fails, so check the token first and
+     re-run the job.
    - The `@next` snapshot job never stages: it skips a new package.
    - A staged version cannot be published over: approve or `npm stage reject` it before
      publishing the same version another way.
@@ -169,7 +169,9 @@ It does not create or update the release PR.
 **Known upstream limitation:** publishing multiple scoped packages in a single
 OIDC-authenticated run has an open, unresolved npm CLI bug causing intermittent `404`s
 ([npm/cli#8976](https://github.com/npm/cli/issues/8976)). If `pnpm run publish` or
-`pnpm run publish:snapshot` fails with `404` on some packages, re-run the job.
+`pnpm run publish:snapshot` fails with `404` on some packages, re-run the job. The scripts already
+retry each failed package 3 times, so a package that fails in every run most likely has a missing or wrong
+Trusted Publisher: check it first.
 
 ### Canary (`@next`) channel
 

@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { runPublishWithRetry } from "./run-with-retry.mjs";
+import { publishWithRetry } from "./run-with-retry.mjs";
 
 const rootDir = new URL("../", import.meta.url);
 const workDir = "node_modules/.cache/publish-with-staging";
@@ -249,6 +249,33 @@ function packPlan(plan, dir) {
 }
 
 /**
+ * Publishes the releases of a plan through OIDC, each in its own `changeset publish`, see
+ * {@link publishWithRetry}. They are packed once, so a retry publishes the same tarball.
+ *
+ * @param {Release[][]} plan
+ * @param {{ gitTag: boolean, dependencies: ReadonlyMap<string, ReadonlySet<string>>, retryDelayMs?: number }} options
+ * @returns {Release[]} the releases that were not published
+ */
+function publishDirect(plan, { gitTag, dependencies, retryDelayMs }) {
+  if (plan.length === 0) return [];
+  const dir = `${workDir}/direct`;
+  packPlan(plan, dir);
+  const packedPlanFile = new URL(`${dir}/publish-plan.json`, rootDir);
+  /** @type {{ version: number, plan: Release[][] }} */
+  const packed = JSON.parse(readFileSync(packedPlanFile, "utf8"));
+
+  return publishWithRetry(
+    packed.plan.flat(),
+    (release) => {
+      writeFileSync(packedPlanFile, JSON.stringify({ ...packed, plan: [[release]] }, undefined, 2));
+      const args = ["publish", "--from-pack-dir", dir, ...(gitTag ? [] : ["--no-git-tag"])];
+      return runCommand("changeset", args) === 0;
+    },
+    { dependencies, delayMs: retryDelayMs },
+  );
+}
+
+/**
  * Publishes the pending releases the way `changeset publish` does, except that a package with no
  * real release on npm yet is staged instead of published.
  *
@@ -258,12 +285,13 @@ function packPlan(plan, dir) {
  * Publisher and lets a later run publish it directly. A new package is staged with the token in
  * `NPM_STAGE_TOKEN` only, never with the one the other packages are published with (none: OIDC).
  *
- * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', snapshotOnly?: boolean, build?: boolean, dependencies?: ReadonlyMap<string, ReadonlySet<string>> }} [options] `newPackages`
+ * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', snapshotOnly?: boolean, build?: boolean, dependencies?: ReadonlyMap<string, ReadonlySet<string>>, retryDelayMs?: number }} [options] `newPackages`
  * `skip` leaves a new package out instead of staging it (what a `@next` snapshot does: it would pile up
  * one staged version per push). `snapshotOnly` publishes only the snapshots of `tag`, see
  * {@link snapshotPlan}. `build` runs `pnpm build` after stripping `NPM_STAGE_TOKEN`.
  * `dependencies` replaces what is read from `packages/*`/package.json (for tests). A package that needs a
- * new package is deferred with it, see {@link deferredDependents}.
+ * new package is deferred with it, see {@link deferredDependents}. `retryDelayMs` is the pause before
+ * failed releases are published again.
  * @returns {void}
  */
 export function publishWithStaging({
@@ -272,7 +300,8 @@ export function publishWithStaging({
   newPackages = "stage",
   snapshotOnly = false,
   build = false,
-  dependencies,
+  dependencies = readWorkspaceDependencies(),
+  retryDelayMs,
 } = {}) {
   const token = process.env.NPM_STAGE_TOKEN;
   // Drop from process.env immediately so build scripts, non-staging steps, and child commands cannot read it.
@@ -307,18 +336,7 @@ export function publishWithStaging({
     ];
     const isNew = new Set(names.filter((name) => isNewPackage(registryVersions(name))));
 
-    const publishArgs = [
-      "publish",
-      ...(tag ? ["--tag", tag] : []),
-      ...(gitTag ? [] : ["--no-git-tag"]),
-    ];
-    // A plain `changeset publish` computes its own plan, so it suits only an unfiltered one.
-    if (isNew.size === 0 && dropped.length === 0) {
-      runPublishWithRetry("changeset", publishArgs, { env: envWithoutTokens() });
-      return;
-    }
-
-    const deferred = deferredDependents(plan, isNew, dependencies ?? readWorkspaceDependencies());
+    const deferred = deferredDependents(plan, isNew, dependencies);
     const { staged, direct } = splitPlan(plan, isNew, tag, deferred);
     const newList = [...isNew].join(", ");
     if (deferred.size > 0) {
@@ -365,17 +383,13 @@ export function publishWithStaging({
       }
     }
 
-    const directReleases = direct.flat();
-    if (directReleases.length > 0) {
-      const dir = `${workDir}/direct`;
-      packPlan(direct, dir);
-      runPublishWithRetry(
-        "changeset",
-        ["publish", "--from-pack-dir", dir, ...(gitTag ? [] : ["--no-git-tag"])],
-        {
-          env: envWithoutTokens(),
-        },
+    const unpublished = publishDirect(direct, { gitTag, dependencies, retryDelayMs });
+    if (unpublished.length > 0) {
+      const list = unpublished.map((release) => `${release.name}@${release.version}`).join(", ");
+      console.log(
+        `::error::Not published: ${list}. If npm answers 404 on every attempt, check the Trusted Publisher of the package on npmjs.com. The other packages are published.`,
       );
+      process.exit(1);
     }
     if (stageStatus !== 0) process.exit(stageStatus);
   } finally {

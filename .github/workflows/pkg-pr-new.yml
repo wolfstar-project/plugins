@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - "**"
+      # changesets/action pushes each release commit here first, then to changeset-release/main. Previews
+      # are immutable per commit, so the second of the two runs would fail with a 409.
+      - "!changesets-ghcommit-temp/**"
     tags:
       - "!**"
   workflow_dispatch:
