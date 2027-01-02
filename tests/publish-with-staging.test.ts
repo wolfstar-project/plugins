@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,14 +36,19 @@ function mockChildCommands({
   stageStatus = 0,
   directStatus = 0,
   stagedByPackage = {},
+  failuresByPackage = {},
 }: {
   plan: Release[][];
   versionsByPackage: Record<string, string[] | "404">;
   stageStatus?: number;
   directStatus?: number;
   stagedByPackage?: Record<string, string[]>;
+  /** How many direct publishes of a package fail before one succeeds. */
+  failuresByPackage?: Record<string, number>;
 }) {
   const calls: SpawnCall[] = [];
+  const directAttempts: string[] = [];
+  const remainingFailures = { ...failuresByPackage };
   const packedPlans: Record<string, { version: number; plan: Release[][] }> = {};
 
   spawnSyncMock.mockImplementation(
@@ -85,6 +90,11 @@ function mockChildCommands({
         const planPath = resolve(repoRoot, args[planIndex + 1]);
         const outDir = args[outIndex + 1];
         packedPlans[outDir] = JSON.parse(readFileSync(planPath, "utf8"));
+        mkdirSync(resolve(repoRoot, outDir), { recursive: true });
+        writeFileSync(
+          resolve(repoRoot, outDir, "publish-plan.json"),
+          JSON.stringify(packedPlans[outDir]),
+        );
         return { status: 0, stdout: "", stderr: "" };
       }
 
@@ -92,14 +102,22 @@ function mockChildCommands({
         if (args.includes("--stage")) {
           return { status: stageStatus, stdout: "", stderr: "" };
         }
-        return { status: directStatus, stdout: "", stderr: "" };
+        const dir = args[args.indexOf("--from-pack-dir") + 1];
+        const packed: { plan: Release[][] } = JSON.parse(
+          readFileSync(resolve(repoRoot, dir, "publish-plan.json"), "utf8"),
+        );
+        const names = packed.plan.flat().map((release) => release.name);
+        directAttempts.push(...names);
+        const failing = names.filter((name) => (remainingFailures[name] ?? 0) > 0);
+        for (const name of failing) remainingFailures[name] -= 1;
+        return { status: failing.length > 0 ? 1 : directStatus, stdout: "", stderr: "" };
       }
 
       throw new Error(`Unexpected spawnSync call: ${command} ${args.join(" ")}`);
     },
   );
 
-  return { calls, packedPlans };
+  return { calls, packedPlans, directAttempts };
 }
 
 describe("isNewPackage", () => {
@@ -221,7 +239,11 @@ describe("publishWithStaging", () => {
     const publishCall = calls.find(
       (call) => call.command === "changeset" && call.args[0] === "publish",
     );
-    expect(publishCall?.args).toEqual(["publish"]);
+    expect(publishCall?.args).toEqual([
+      "publish",
+      "--from-pack-dir",
+      "node_modules/.cache/publish-with-staging/direct",
+    ]);
     expect(publishCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
     expect(publishCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
     for (const call of calls) {
@@ -529,6 +551,99 @@ describe("publishWithStaging", () => {
       expect.stringContaining("::error::Staging @wolfstar/new-pkg failed"),
     );
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("NPM_STAGE_TOKEN"));
+  });
+
+  it("retries only the packages that failed", () => {
+    const { directAttempts } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/fine"), makePublishRelease("@wolfstar/flaky")]],
+      versionsByPackage: { "@wolfstar/fine": ["0.9.0"], "@wolfstar/flaky": ["0.9.0"] },
+      failuresByPackage: { "@wolfstar/flaky": 1 },
+    });
+
+    publishWithStaging({ dependencies: new Map(), retryDelayMs: 0 });
+
+    expect(directAttempts).toEqual(["@wolfstar/fine", "@wolfstar/flaky", "@wolfstar/flaky"]);
+  });
+
+  it("publishes the later chunks and names the package that never publishes", () => {
+    const { directAttempts } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/broken")], [makePublishRelease("@wolfstar/later")]],
+      versionsByPackage: { "@wolfstar/broken": ["0.9.0"], "@wolfstar/later": ["0.9.0"] },
+      failuresByPackage: { "@wolfstar/broken": Infinity },
+    });
+
+    expect(() => publishWithStaging({ dependencies: new Map(), retryDelayMs: 0 })).toThrow(
+      "process.exit(1)",
+    );
+
+    expect(directAttempts).toEqual([
+      "@wolfstar/broken",
+      "@wolfstar/later",
+      "@wolfstar/broken",
+      "@wolfstar/broken",
+    ]);
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^::error::.*@wolfstar\/broken@1\.0\.0/),
+    );
+  });
+
+  it("holds a dependent back until the package it needs is published", () => {
+    const { directAttempts } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/base")], [makePublishRelease("@wolfstar/dependent")]],
+      versionsByPackage: { "@wolfstar/base": ["0.9.0"], "@wolfstar/dependent": ["0.9.0"] },
+      failuresByPackage: { "@wolfstar/base": 1 },
+    });
+
+    publishWithStaging({
+      dependencies: new Map([["@wolfstar/dependent", new Set(["@wolfstar/base"])]]),
+      retryDelayMs: 0,
+    });
+
+    expect(directAttempts).toEqual(["@wolfstar/base", "@wolfstar/base", "@wolfstar/dependent"]);
+  });
+
+  it("gives a held back dependent its own attempts", () => {
+    const { directAttempts } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/base")], [makePublishRelease("@wolfstar/dependent")]],
+      versionsByPackage: { "@wolfstar/base": ["0.9.0"], "@wolfstar/dependent": ["0.9.0"] },
+      failuresByPackage: { "@wolfstar/base": 2, "@wolfstar/dependent": 1 },
+    });
+
+    publishWithStaging({
+      dependencies: new Map([["@wolfstar/dependent", new Set(["@wolfstar/base"])]]),
+      retryDelayMs: 0,
+    });
+
+    expect(directAttempts).toEqual([
+      "@wolfstar/base",
+      "@wolfstar/base",
+      "@wolfstar/base",
+      "@wolfstar/dependent",
+      "@wolfstar/dependent",
+    ]);
+  });
+
+  it("never publishes a dependent of a package that keeps failing", () => {
+    const { directAttempts } = mockChildCommands({
+      plan: [[makePublishRelease("@wolfstar/base")], [makePublishRelease("@wolfstar/dependent")]],
+      versionsByPackage: { "@wolfstar/base": ["0.9.0"], "@wolfstar/dependent": ["0.9.0"] },
+      failuresByPackage: { "@wolfstar/base": Infinity },
+    });
+
+    expect(() =>
+      publishWithStaging({
+        dependencies: new Map([["@wolfstar/dependent", new Set(["@wolfstar/base"])]]),
+        retryDelayMs: 0,
+      }),
+    ).toThrow("process.exit(1)");
+
+    expect(directAttempts).toEqual(["@wolfstar/base", "@wolfstar/base", "@wolfstar/base"]);
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/^::error::Not published: @wolfstar\/base@1\.0\.0\. /),
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      "::warning::Held back, because they need a package that was not published: @wolfstar/dependent@1.0.0",
+    );
   });
 
   it("runs pnpm build without NPM_STAGE_TOKEN or NODE_AUTH_TOKEN when build is enabled", () => {

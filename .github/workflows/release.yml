@@ -163,7 +163,7 @@ jobs:
       id-token: write
     outputs:
       published: ${{ steps.changesets.outputs.published }}
-      publishedPackages: ${{ steps.changesets.outputs.publishedPackages }}
+      publishedPackages: ${{ steps.changesets.outputs.published-packages }}
     steps:
       - name: Checkout Project
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -216,7 +216,8 @@ jobs:
   announce:
     name: 📣 Announce published packages
     needs: release
-    if: needs.release.outputs.published == 'true'
+    # A release that published only some packages fails, but those packages are out.
+    if: ${{ !cancelled() && needs.release.outputs.published == 'true' }}
     permissions:
       contents: read # the changelogs
       pull-requests: read # pull request titles for the bullets
